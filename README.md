@@ -7,7 +7,14 @@ to a project's communications interface. The parent project supplies its
 
 ## CMake
 
-Build and install the package from this directory.
+Open this directory as a CMake project in CLion and select
+`protobuf_templates_check` to build and run a small check of the public
+headers and default `Codec`. The check requires a C++17 compiler and does
+not require Protobuf. It is available when configuring this directory as
+the top-level project.
+
+To build the check and install the header-only package from the command line,
+run the following commands.
 
 ```sh
 cmake -S . -B build
@@ -47,6 +54,42 @@ protobuf_templates_add_codecs(my_app SOURCES src/payload_codecs.cpp)
 - Without CMake integration, add the package's `include/` directory to the
   parent's include paths. Build and link the generated Protobuf code in the
   parent as usual. The CMake helpers require CMake 3.21 or newer.
+
+## Unit tests
+
+Run **All CTest** in CLion to see each case and its pass or fail result. To run
+one GoogleTest case, use the gutter icon beside its `TEST` definition. You can
+also run all cases through CTest from the command line after building.
+
+```sh
+ctest --test-dir build -C Release --output-on-failure
+```
+
+The base tests use small message doubles and run without Protobuf or `protoc`.
+CMake uses an installed GoogleTest package or fetches the pinned version when
+configuring the tests.
+When running CTest from a Windows shell with MinGW, include the toolchain's
+`bin` directory on `PATH` so Windows can load the C++ runtime.
+Set `BUILD_TESTING=OFF` at configure time to omit the test target.
+
+## Protobuf example
+
+The example builds `protobuf_templates_example`, a small static library that
+maps a `Reading` to and from a generated Protobuf message using two `Codec`
+specializations. It requires the Protobuf C++ runtime and a matching `protoc`.
+
+```sh
+cmake -S . -B build-example -DPROTOBUF_TEMPLATES_BUILD_EXAMPLE=ON
+cmake --build build-example --config Release
+ctest --test-dir build-example -C Release --output-on-failure
+```
+
+If Protobuf is installed outside CMake's search paths, pass its install prefix
+as `CMAKE_PREFIX_PATH`. In CLion, add `-DPROTOBUF_TEMPLATES_BUILD_EXAMPLE=ON`
+to the CMake profile options and select the `protobuf_templates_example_tests`
+Google Test configuration.
+The suite checks both directions against the generated message class and is
+registered with the rest of the project's tests when `BUILD_TESTING` is enabled.
 
 ## Serialization and routing
 
