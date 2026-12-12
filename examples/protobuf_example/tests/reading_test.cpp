@@ -4,14 +4,14 @@
 #include <stdexcept>
 #include <string>
 
-#include "example/reading.pb.h"
+#include "example_project/telemetry/sensors/reading.pb.h"
 
 namespace {
 
 using protobuf_templates_example::decode;
 using protobuf_templates_example::encode;
 using protobuf_templates_example::Reading;
-using WireReading = protobuf_templates_example::wire::Reading;
+using WireReading = example_project::telemetry::sensors::wire::Reading;
 
 TEST(ProtobufReading, RoundTripPreservesFields) {
     const Reading original{731, -28};

@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "protobuf-templates"
+version = "0.1.0"
+description = "Directional codecs and messaging helpers for Protobuf in Python"
+requires-python = ">=3.7"
+dependencies = ["protobuf>=4.21"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+protobuf_templates = ["py.typed"]

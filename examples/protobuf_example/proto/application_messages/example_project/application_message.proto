@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package application_messages.example_project;
+
+import "example_project/diagnostics/health/status.proto";
+import "example_project/telemetry/sensors/reading.proto";
+
+message ApplicationMessage {
+  oneof payload {
+    .example_project.telemetry.sensors.wire.Reading reading = 1;
+    .example_project.diagnostics.health.wire.Status status = 2;
+  }
+}

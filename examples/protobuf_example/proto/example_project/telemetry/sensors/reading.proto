@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-package protobuf_templates_example.wire;
+package example_project.telemetry.sensors.wire;
 
 message Reading {
   uint32 sensor_id = 1;

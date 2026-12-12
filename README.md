@@ -74,9 +74,44 @@ Set `BUILD_TESTING=OFF` at configure time to omit the test target.
 
 ## Protobuf example
 
-The example builds `protobuf_templates_example`, a small static library that
-maps a `Reading` to and from a generated Protobuf message using two `Codec`
-specializations. It requires the Protobuf C++ runtime and a matching `protoc`.
+The example uses `example_project` as the application namespace and `wire`
+for generated payload types. Each module owns its schema. The application
+collects those schemas in one `application_message.proto`.
+
+| Purpose | Example |
+| --- | --- |
+| Domain type | `example_project::telemetry::sensors::Reading` |
+| Generated payload | `example_project::telemetry::sensors::wire::Reading` |
+| Generated application envelope | `application_messages::example_project::ApplicationMessage` |
+| C++ message definition | `example_project::messaging::Payload`, a variant of `Reading` and `Status` |
+| Send and receive interface | `example_project::messaging::MessageChannel` |
+
+```text
+proto/
+  example_project/telemetry/sensors/reading.proto
+  example_project/diagnostics/health/status.proto
+  application_messages/example_project/application_message.proto
+```
+
+The envelope imports both module schemas and gives each payload a field number.
+
+```proto
+message ApplicationMessage {
+  oneof payload {
+    .example_project.telemetry.sensors.wire.Reading reading = 1;
+    .example_project.diagnostics.health.wire.Status status = 2;
+  }
+}
+```
+
+The C++ domain headers live under their module directories. The messaging code
+maps domain types to and from the envelope using `Codec` specializations.
+`MessageChannel::send` encodes a payload and passes the bytes to the transport
+callback. The transport calls `MessageChannel::receive` with one complete
+message, and the channel decodes it before calling the application handler.
+The example app sends both payloads over an in-memory transport.
+
+The example requires the Protobuf C++ runtime and a matching `protoc`.
 
 ```sh
 cmake -S . -B build-example -DPROTOBUF_TEMPLATES_BUILD_EXAMPLE=ON
@@ -86,10 +121,60 @@ ctest --test-dir build-example -C Release --output-on-failure
 
 If Protobuf is installed outside CMake's search paths, pass its install prefix
 as `CMAKE_PREFIX_PATH`. In CLion, add `-DPROTOBUF_TEMPLATES_BUILD_EXAMPLE=ON`
-to the CMake profile options and select the `protobuf_templates_example_tests`
-Google Test configuration.
-The suite checks both directions against the generated message class and is
-registered with the rest of the project's tests when `BUILD_TESTING` is enabled.
+to the CMake profile options and run `protobuf_templates_example_app`.
+Run **All CTest** to see the example's Protobuf and transport cases alongside
+the base library cases when `BUILD_TESTING` is enabled.
+
+## Python companion
+
+Install the companion into your Python 3.7 or newer environment from the
+repository root.
+
+```sh
+python -m pip install ./python
+python -m unittest discover -s python/tests -v
+```
+
+Each `Codec` instance holds directional mappings for one application. Define
+your domain dataclasses in Python and register a conversion in each direction
+for the corresponding generated message type. `send` converts and serializes
+the object before calling your transport. `callback` creates a byte receiver
+that parses the message, converts it to the requested domain type, and calls
+your application handler. Python runs the registered Python functions and
+exchanges Protobuf bytes with the C++ application.
+
+```python
+from protobuf_templates import Codec, callback, send
+
+codec = Codec()
+
+@codec.register(Reading, WireReading)
+def to_wire(reading: Reading) -> WireReading:
+    return WireReading(sensor_id=reading.sensor_id, value=reading.value)
+
+@codec.register(WireReading, Reading)
+def from_wire(message: WireReading) -> Reading:
+    return Reading(sensor_id=message.sensor_id, value=message.value)
+
+receive = callback(WireReading, Reading, handle_reading, codec=codec)
+send(Reading(731, -28), WireReading, send_bytes, codec=codec)
+```
+
+The [Python example](examples/protobuf_example/python/example.py) runs the same
+`ApplicationMessage` envelope and `oneof` as the C++ demo. Generate the modules
+from the shared schemas and run the Python loopback from the repository root.
+Use the full path to `protoc` if your shell cannot find it.
+
+```powershell
+$schema = 'examples/protobuf_example/proto'
+New-Item -ItemType Directory -Path build-python -Force | Out-Null
+protoc "--proto_path=$schema" --python_out=build-python `
+    "$schema/application_messages/example_project/application_message.proto" `
+    "$schema/example_project/telemetry/sensors/reading.proto" `
+    "$schema/example_project/diagnostics/health/status.proto"
+$env:PYTHONPATH = (Resolve-Path build-python).Path
+python examples/protobuf_example/python/example.py
+```
 
 ## Serialization and routing
 
