@@ -1,0 +1,89 @@
+include_guard(GLOBAL)
+
+# Paths are relative to the calling source directory. PROTO_ROOT determines
+# the generated header paths, and IMPORT_DIRS adds search paths for imports.
+# DEPENDS lists imported schema files maintained outside the PROTOS list.
+function(protobuf_templates_add_protos target)
+    cmake_parse_arguments(PARSE_ARGV 1 inputs "" "PROTO_ROOT"
+        "PROTOS;IMPORT_DIRS;DEPENDS"
+    )
+    if(inputs_UNPARSED_ARGUMENTS OR inputs_KEYWORDS_MISSING_VALUES OR NOT inputs_PROTOS)
+        message(FATAL_ERROR
+            "Expected protobuf_templates_add_protos(target PROTOS files... "
+            "[PROTO_ROOT directory] [IMPORT_DIRS directories...] [DEPENDS files...])"
+        )
+    endif()
+    if(NOT TARGET "${target}")
+        message(FATAL_ERROR "Create the target '${target}' before adding protobuf sources")
+    endif()
+
+    if(NOT TARGET protobuf::libprotobuf AND NOT TARGET protobuf::protoc)
+        find_package(Protobuf CONFIG QUIET)
+    endif()
+    if(NOT TARGET protobuf::libprotobuf OR NOT TARGET protobuf::protoc)
+        find_package(Protobuf REQUIRED MODULE)
+    endif()
+    if(NOT TARGET protobuf::libprotobuf OR NOT TARGET protobuf::protoc)
+        message(FATAL_ERROR "Protobuf generation requires protobuf::libprotobuf and protobuf::protoc")
+    endif()
+
+    if(NOT DEFINED inputs_PROTO_ROOT)
+        set(inputs_PROTO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}")
+    endif()
+    cmake_path(ABSOLUTE_PATH inputs_PROTO_ROOT NORMALIZE OUTPUT_VARIABLE proto_root)
+    set(import_options "--proto_path=${proto_root}")
+    foreach(import_dir IN LISTS inputs_IMPORT_DIRS)
+        cmake_path(ABSOLUTE_PATH import_dir NORMALIZE)
+        list(APPEND import_options "--proto_path=${import_dir}")
+    endforeach()
+
+    set(generated_dir "${CMAKE_CURRENT_BINARY_DIR}/protobuf_templates/${target}")
+    set(proto_files)
+    set(generated_sources)
+    foreach(proto IN LISTS inputs_PROTOS)
+        cmake_path(ABSOLUTE_PATH proto NORMALIZE)
+        cmake_path(IS_PREFIX proto_root "${proto}" NORMALIZE in_proto_root)
+        if(NOT in_proto_root OR NOT proto MATCHES "\\.proto$")
+            message(FATAL_ERROR "Schema '${proto}' must be a .proto file inside '${proto_root}'")
+        endif()
+
+        cmake_path(RELATIVE_PATH proto BASE_DIRECTORY "${proto_root}" OUTPUT_VARIABLE relative_proto)
+        cmake_path(REMOVE_EXTENSION relative_proto LAST_ONLY OUTPUT_VARIABLE stem)
+        list(APPEND proto_files "${proto}")
+        list(APPEND generated_sources
+            "${generated_dir}/${stem}.pb.cc"
+            "${generated_dir}/${stem}.pb.h"
+        )
+    endforeach()
+    list(REMOVE_DUPLICATES proto_files)
+    list(REMOVE_DUPLICATES generated_sources)
+
+    add_custom_command(
+        OUTPUT ${generated_sources}
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${generated_dir}"
+        COMMAND "$<TARGET_FILE:protobuf::protoc>"
+            ${import_options} "--cpp_out=${generated_dir}" ${proto_files}
+        DEPENDS ${proto_files} ${inputs_DEPENDS} protobuf::protoc
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        COMMENT "Generating C++ protobuf bindings for ${target}"
+        VERBATIM
+    )
+
+    target_sources("${target}" PRIVATE ${generated_sources})
+    target_include_directories("${target}" PRIVATE "${generated_dir}")
+    target_link_libraries("${target}" PRIVATE ProtobufTemplates::ProtobufTemplates protobuf::libprotobuf)
+endfunction()
+
+# Compile the parent's codec specialization source files into its target.
+function(protobuf_templates_add_codecs target)
+    cmake_parse_arguments(PARSE_ARGV 1 inputs "" "" "SOURCES")
+    if(inputs_UNPARSED_ARGUMENTS OR inputs_KEYWORDS_MISSING_VALUES OR NOT inputs_SOURCES)
+        message(FATAL_ERROR "Expected protobuf_templates_add_codecs(target SOURCES files...)")
+    endif()
+    if(NOT TARGET "${target}")
+        message(FATAL_ERROR "Create the target '${target}' before adding codec sources")
+    endif()
+
+    target_sources("${target}" PRIVATE ${inputs_SOURCES})
+    target_link_libraries("${target}" PRIVATE ProtobufTemplates::ProtobufTemplates)
+endfunction()
