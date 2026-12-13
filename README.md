@@ -2,15 +2,15 @@
 
 WireFlow maps application objects to Protobuf messages and back in C++ and
 Python. It provides a header-only C++17 library and a native Python companion.
-The application supplies its `.proto` files, transport, and codec mappings.
+The application supplies the schemas and codec mappings. It uses Protobuf to
+serialize and parse messages and owns routing and delivery.
 
 ## CMake
 
 Open this directory as a CMake project in CLion and select
-`wireflow_check` to build and run a small check of the public
-headers and default `Codec`. The check requires a C++17 compiler and does
-not require Protobuf. It is available when configuring this directory as
-the top-level project.
+`wireflow_check` to build and run a small check of the default `Codec` with a
+C++17 compiler. The target is available when configuring this directory as the
+top-level project.
 
 To build the check and install the header-only package from the command line,
 run the following commands.
@@ -34,7 +34,7 @@ target_link_libraries(my_app PRIVATE WireFlow::WireFlow)
 
 wireflow_add_protos(my_app
     PROTO_ROOT proto
-    PROTOS proto/wire/comms.proto proto/wire/envelope.proto
+    PROTOS proto/sensors/reading.proto proto/application_message.proto
 )
 wireflow_add_codecs(my_app SOURCES src/payload_codecs.cpp)
 ```
@@ -42,7 +42,7 @@ wireflow_add_codecs(my_app SOURCES src/payload_codecs.cpp)
 - `wireflow_add_protos` discovers Protobuf C++ and `protoc`, generates
   and compiles C++ code in the parent's build tree, and links the Protobuf
   runtime into the target. With `PROTO_ROOT proto`, include generated headers
-  as `"wire/comms.pb.h"`. The default root is the calling source directory.
+  as `"sensors/reading.pb.h"`. The default root is the calling source directory.
   Use `IMPORT_DIRS` for extra schema search paths and `DEPENDS` to track
   imported schema files outside the call's `PROTOS` list. If an imported schema
   needs generated C++ code, add it to `PROTOS` in a call using its schema root.
@@ -54,6 +54,46 @@ wireflow_add_codecs(my_app SOURCES src/payload_codecs.cpp)
   parent's include paths. Build and link the generated Protobuf code in the
   parent as usual. The CMake helpers require CMake 3.21 or newer.
 
+## C++ codecs
+
+Include `<wireflow/codec.hpp>` to use `Codec<Input, Output>` and
+`wireflow::convert<Input, Output>(value)`. The default codec constructs `Output`
+from the input. Define a specialization for each direction that needs custom
+field mapping.
+
+For an application with both envelope codecs defined, the conversion calls
+look like this.
+
+```cpp
+auto message = wireflow::convert<Payload, ApplicationMessage>(payload);
+auto decoded = wireflow::convert<ApplicationMessage, Payload>(message);
+```
+
+`convert` preserves the value category of a direct argument. Shared pointers
+lend a const pointee for the call. A null shared pointer throws
+`std::invalid_argument`.
+
+For a generated Protobuf `oneof` envelope, include
+`<wireflow/envelope_codec.hpp>` and bind the domain type to a field once.
+Declare the binding at namespace scope before using it.
+
+```cpp
+#include <wireflow/envelope_codec.hpp>
+
+template <>
+struct wireflow::EnvelopeBinding<Reading, ApplicationMessage>
+    : wireflow::EnvelopeField<WireReading, ApplicationMessage::kReadingFieldNumber> {};
+
+auto envelope = wireflow::convert<Reading, ApplicationMessage>(Reading{731, -28});
+auto reading = wireflow::convert<ApplicationMessage, Reading>(envelope);
+```
+
+The binding delegates to `Codec<Reading, WireReading>` and
+`Codec<WireReading, Reading>` for field mapping. It uses full Protobuf message
+descriptors and reflection to access the field. An invalid binding or an
+envelope without the expected arm throws `std::invalid_argument` when you
+attempt the conversion.
+
 ## Unit tests
 
 Run **All CTest** in CLion to see each case and its pass or fail result. To run
@@ -64,9 +104,9 @@ also run all cases through CTest from the command line after building.
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-The base tests use small message doubles and run without Protobuf or `protoc`.
-CMake uses an installed GoogleTest package or fetches the pinned version when
-configuring the tests.
+The base tests exercise codecs with ordinary C++ types. CMake uses an
+installed GoogleTest package or fetches the pinned version when configuring
+the tests.
 When running CTest from a Windows shell with MinGW, include the toolchain's
 `bin` directory on `PATH` so Windows can load the C++ runtime.
 Set `BUILD_TESTING=OFF` at configure time to omit the test target.
@@ -103,12 +143,11 @@ message ApplicationMessage {
 }
 ```
 
-The C++ domain headers live under their module directories. The messaging code
-maps domain types to and from the envelope using `Codec` specializations.
-`MessageChannel::send` encodes a payload and passes the bytes to the transport
-callback. The transport calls `MessageChannel::receive` with one complete
-message, and the channel decodes it before calling the application handler.
-The example app sends both payloads over an in-memory transport.
+The C++ example binds `Reading` and `Status` to their envelope fields. The
+application converts its `Payload` variant by selecting the corresponding
+binding. Its messaging code uses the generated Protobuf methods to serialize
+and parse the envelope. The application's `MessageChannel` sends both payloads
+over an in-memory transport and dispatches the converted objects to a handler.
 
 The example requires the Protobuf C++ runtime and a matching `protoc`.
 
@@ -134,37 +173,59 @@ python -m pip install ./python
 python -m unittest discover -s python/tests -v
 ```
 
-Each `Codec` instance holds directional mappings for one application. Define
-your domain dataclasses in Python and register a conversion in each direction
-for the corresponding generated message type. `send` converts and serializes
-the object before calling your transport. `callback` creates a byte receiver
-that parses the message, converts it to the requested domain type, and calls
-your application handler. Python runs the registered Python functions and
-exchanges Protobuf bytes with the C++ application.
+Each `Codec` instance holds directional mappings for one application. Use
+`register_pair` to group the two payload conversions and optionally bind an
+envelope field in the same registration.
 
 ```python
-from wireflow import Codec, callback, send
+from wireflow import Codec
 
 codec = Codec()
 
-@codec.register(Reading, WireReading)
-def to_wire(reading: Reading) -> WireReading:
-    return WireReading(sensor_id=reading.sensor_id, value=reading.value)
+@codec.register_pair(Reading, WireReading, envelope=ApplicationMessage, field="reading")
+class ReadingCodec:
+    @staticmethod
+    def to_wire(reading: Reading) -> WireReading:
+        return WireReading(sensor_id=reading.sensor_id, value=reading.value)
 
-@codec.register(WireReading, Reading)
-def from_wire(message: WireReading) -> Reading:
-    return Reading(sensor_id=message.sensor_id, value=message.value)
+    @staticmethod
+    def from_wire(message: WireReading) -> Reading:
+        return Reading(sensor_id=message.sensor_id, value=message.value)
 
-receive = callback(WireReading, Reading, handle_reading, codec=codec)
-send(Reading(731, -28), WireReading, send_bytes, codec=codec)
+envelope = codec.convert(Reading(731, -28), ApplicationMessage)
+reading = codec.convert(envelope, Reading)
 ```
 
+If the two mapping functions already exist, use the regular call form.
+
+```python
+codec.register_pair(
+    Reading, WireReading, to_wire, from_wire, envelope=ApplicationMessage, field="reading"
+)
+```
+
+Omit `envelope` and `field` to register just the `Reading ↔ WireReading` pair.
+Use `register(Source, Target)` to register one direction at a time. To bind an
+existing payload pair to another generated envelope, call `register_envelope`
+with its `oneof` field.
+
+```python
+codec.register_envelope(Reading, WireReading, ArchiveMessage, field="reading")
+```
+
+Converting an envelope to `Reading` raises `ValueError` if its active field is
+different or unset. An application that accepts several payload types can use
+`WhichOneof()` to choose the destination type before calling `convert`.
+
 The [Python example](examples/protobuf_example/python/example.py) runs the same
-`ApplicationMessage` envelope and `oneof` as the C++ demo. Generate the modules
-from the shared schemas and run the Python loopback from the repository root.
+`ApplicationMessage` envelope and `oneof` as the C++ demo. It calls
+`SerializeToString()` and `FromString()` on the generated message and handles
+delivery in the example app. Install the Python Protobuf runtime, generate the
+modules from the shared schemas, and run the loopback from the repository root.
 Use the full path to `protoc` if your shell cannot find it.
 
 ```powershell
+python -m pip install 'protobuf>=4.21'
 $schema = 'examples/protobuf_example/proto'
 New-Item -ItemType Directory -Path build-python -Force | Out-Null
 protoc "--proto_path=$schema" --python_out=build-python `
@@ -173,48 +234,5 @@ protoc "--proto_path=$schema" --python_out=build-python `
     "$schema/example_project/diagnostics/health/status.proto"
 $env:PYTHONPATH = (Resolve-Path build-python).Path
 python examples/protobuf_example/python/example.py
+python -m unittest discover -s examples/protobuf_example/python -v
 ```
-
-## Serialization and routing
-
-`wireflow/serialization.hpp` provides `serialize(message)` and
-`deserialize<Message>(bytes)`. The latter returns the parsed message by
-value. Failed serialization or parsing throws `std::runtime_error`.
-
-`wireflow/codec.hpp` provides the directional
-`Codec<Input, Output>` customization and `convert<Input, Output>(value)`.
-The default codec constructs `Output` from the input. Specialize each
-direction that needs custom mapping.
-
-Pass mutable lvalues, const lvalues, rvalues, or `std::shared_ptr` to a single
-object. `convert` preserves the direct argument's value category. Shared
-pointers lend a const pointee for the call, and a null shared pointer throws
-`std::invalid_argument`.
-
-`wireflow/comms.hpp` assumes the parent's `Comms` message has
-`id_from`, `id_to`, and a `bytes innerpayload` field. The parent's
-`CommsEnvelope` can use a `oneof` so the receiving application decides how
-each variant is handled.
-
-```cpp
-#include <wireflow/comms.hpp>
-
-// Uses the parent project's generated types and transport.
-auto comms = wireflow::makeComms<Comms>(from, to, envelope);
-transport.sendComms(comms);
-
-transport.registerCommsCallback(
-    wireflow::makeCommsCallback<CommsEnvelope>(
-        [&router](const Comms& incoming, CommsEnvelope envelope) {
-            router.dispatch(incoming.id_from(), incoming.id_to(), std::move(envelope));
-        }));
-```
-
-The callback parses the inner envelope before calling the supplied handler.
-Handlers can also take the envelope by const reference. Handle parsing
-exceptions according to the transport's callback contract. Use
-`unpackEnvelope<CommsEnvelope>(incoming)` to parse inside an existing callback.
-The router owns the policy for an unset or unknown `oneof` case.
-
-Consumers of the byte-oriented `send<Object, Message>` and
-`callback<Message, Object>` functions can continue to include `<send.hpp>`.

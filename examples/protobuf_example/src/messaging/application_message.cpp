@@ -1,10 +1,10 @@
 #include <example_project/messaging/application_message.hpp>
 #include <wireflow_example/reading.hpp>
 
-#include <wireflow/codec.hpp>
-#include <wireflow/serialization.hpp>
+#include <wireflow/envelope_codec.hpp>
 
 #include <stdexcept>
+#include <type_traits>
 
 #include "application_messages/example_project/application_message.pb.h"
 #include "example_project/diagnostics/health/status.pb.h"
@@ -13,10 +13,9 @@
 namespace {
 
 using example_project::diagnostics::health::Status;
+using example_project::messaging::Payload;
 using example_project::telemetry::sensors::Reading;
 using wireflow::convert;
-using wireflow::deserialize;
-using wireflow::serialize;
 using WireApplicationMessage = application_messages::example_project::ApplicationMessage;
 using WireReading = example_project::telemetry::sensors::wire::Reading;
 using WireStatus = example_project::diagnostics::health::wire::Status;
@@ -60,37 +59,71 @@ public:
     }
 };
 
+template <>
+struct wireflow::EnvelopeBinding<Reading, WireApplicationMessage>
+    : wireflow::EnvelopeField<WireReading, WireApplicationMessage::kReadingFieldNumber> {};
+
+template <>
+struct wireflow::EnvelopeBinding<Status, WireApplicationMessage>
+    : wireflow::EnvelopeField<WireStatus, WireApplicationMessage::kStatusFieldNumber> {};
+
 namespace {
 
-void setPayload(WireApplicationMessage& message, const Reading& reading) {
-    *message.mutable_reading() = convert<Reading, WireReading>(reading);
+template <typename Message>
+std::string serializeMessage(const Message& message) {
+    std::string bytes;
+    if (!message.IsInitialized() || !message.SerializeToString(&bytes)) {
+        throw std::runtime_error("Protobuf serialization failed");
+    }
+    return bytes;
 }
 
-void setPayload(WireApplicationMessage& message, const Status& status) {
-    *message.mutable_status() = convert<Status, WireStatus>(status);
+template <typename Message>
+Message parseMessage(const std::string& bytes) {
+    Message message;
+    if (!message.ParseFromString(bytes)) {
+        throw std::runtime_error("Protobuf parsing failed");
+    }
+    return message;
 }
 
 } // namespace
 
+template <>
+class Codec<Payload, WireApplicationMessage> {
+public:
+    static WireApplicationMessage process(const Payload& payload) {
+        return std::visit([](const auto& value) {
+            using PayloadType = std::decay_t<decltype(value)>;
+            return convert<PayloadType, WireApplicationMessage>(value);
+        }, payload);
+    }
+};
+
+template <>
+class Codec<WireApplicationMessage, Payload> {
+public:
+    static Payload process(const WireApplicationMessage& message) {
+        switch (message.payload_case()) {
+        case WireApplicationMessage::kReading:
+            return convert<WireApplicationMessage, Reading>(message);
+        case WireApplicationMessage::kStatus:
+            return convert<WireApplicationMessage, Status>(message);
+        case WireApplicationMessage::PAYLOAD_NOT_SET:
+            break;
+        }
+        throw std::runtime_error("Application message has no supported payload");
+    }
+};
+
 namespace example_project::messaging {
 
 std::string encode(const Payload& message) {
-    WireApplicationMessage wireMessage;
-    std::visit([&wireMessage](const auto& payload) { setPayload(wireMessage, payload); }, message);
-    return serialize(wireMessage);
+    return serializeMessage(convert<Payload, WireApplicationMessage>(message));
 }
 
 Payload decode(const std::string& bytes) {
-    const auto wireMessage = deserialize<WireApplicationMessage>(bytes);
-    switch (wireMessage.payload_case()) {
-    case WireApplicationMessage::kReading:
-        return convert<WireReading, Reading>(wireMessage.reading());
-    case WireApplicationMessage::kStatus:
-        return convert<WireStatus, Status>(wireMessage.status());
-    case WireApplicationMessage::PAYLOAD_NOT_SET:
-        break;
-    }
-    throw std::runtime_error("Application message has no supported payload");
+    return convert<WireApplicationMessage, Payload>(parseMessage<WireApplicationMessage>(bytes));
 }
 
 } // namespace example_project::messaging
@@ -98,11 +131,11 @@ Payload decode(const std::string& bytes) {
 namespace wireflow_example {
 
 std::string encode(const Reading& reading) {
-    return serialize(convert<Reading, WireReading>(reading));
+    return serializeMessage(convert<Reading, WireReading>(reading));
 }
 
 Reading decode(const std::string& bytes) {
-    return convert<WireReading, Reading>(deserialize<WireReading>(bytes));
+    return convert<WireReading, Reading>(parseMessage<WireReading>(bytes));
 }
 
 } // namespace wireflow_example

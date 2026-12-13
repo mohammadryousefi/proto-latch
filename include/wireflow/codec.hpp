@@ -26,24 +26,37 @@ decltype(auto) inputValue(Value&& value) {
     }
 }
 
+template <typename Input, typename Output, typename Enable = void>
+struct DefaultCodec : std::false_type {};
+
 } // namespace wireflow::detail
 
 // Specialize Codec for domain conversions that require field mapping.
 template <typename Input, typename Output>
 class Codec {
     using Value = std::remove_cv_t<std::remove_reference_t<Input>>;
+    using Default = wireflow::detail::DefaultCodec<Input, Output>;
+
+    template <typename Argument>
+    static Output processDefault(Argument&& input) {
+        if constexpr (Default::value) {
+            return Default::process(std::forward<Argument>(input));
+        } else {
+            return Output(std::forward<Argument>(input));
+        }
+    }
 
 public:
     static Output process(Value& input) {
-        return Output(input);
+        return processDefault(input);
     }
 
     static Output process(const Value& input) {
-        return Output(input);
+        return processDefault(input);
     }
 
     static Output process(Value&& input) {
-        return Output(std::move(input));
+        return processDefault(std::move(input));
     }
 
     template <typename Pointee>

@@ -21,10 +21,12 @@ if(BUILD_TESTING)
     add_executable(wireflow_example_tests
         tests/reading_test.cpp
         tests/application_message_test.cpp
+        tests/envelope_codec_test.cpp
         tests/message_channel_test.cpp
     )
     target_link_libraries(wireflow_example_tests PRIVATE
         wireflow_example
+        WireFlow::WireFlow
         protobuf::libprotobuf
         GTest::gtest_main
     )
