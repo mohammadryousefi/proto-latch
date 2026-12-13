@@ -5,6 +5,14 @@ Python. It provides a header-only C++17 library and a native Python companion.
 The application supplies the schemas and codec mappings. It uses Protobuf to
 serialize and parse messages and owns routing and delivery.
 
+## Documentation
+
+- [C++ guide](docs/cpp.md) covers CMake integration, payload codecs, and `oneof` bindings.
+- [Python guide](docs/python.md) covers installations, registration, and the shared Protobuf example.
+- [API reference](docs/api.md) shows how to generate C++ and Python API docs and links to the CMake generation reference.
+- [Changelog](CHANGELOG.md) lists the features in 0.1.0.
+- [Release guide](docs/release.md) covers building and checking the distribution files.
+
 ## CMake
 
 Open this directory as a CMake project in CLion and select
@@ -16,7 +24,7 @@ To build the check and install the header-only package from the command line,
 run the following commands.
 
 ```sh
-cmake -S . -B build
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
 cmake --build build --config Release
 cmake --install build --config Release --prefix /path/to/install
 ```
@@ -101,7 +109,9 @@ one GoogleTest case, use the gutter icon beside its `TEST` definition. You can
 also run all cases through CTest from the command line after building.
 
 ```sh
-ctest --test-dir build -C Release --output-on-failure
+cmake -S . -B build-tests -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+cmake --build build-tests --config Release
+ctest --test-dir build-tests -C Release --output-on-failure
 ```
 
 The base tests exercise codecs with ordinary C++ types. CMake uses an
@@ -152,7 +162,7 @@ over an in-memory transport and dispatches the converted objects to a handler.
 The example requires the Protobuf C++ runtime and a matching `protoc`.
 
 ```sh
-cmake -S . -B build-example -DWIREFLOW_BUILD_EXAMPLE=ON
+cmake -S . -B build-example -DCMAKE_BUILD_TYPE=Release -DWIREFLOW_BUILD_EXAMPLE=ON
 cmake --build build-example --config Release
 ctest --test-dir build-example -C Release --output-on-failure
 ```
@@ -165,7 +175,8 @@ the base library cases when `BUILD_TESTING` is enabled.
 
 ## Python companion
 
-Install the companion into your Python 3.7 or newer environment from the
+The companion targets Python 3.7 or newer. Its distribution name is
+`wireflow-protobuf`, and its import package is `wireflow`. Install from the
 repository root.
 
 ```sh

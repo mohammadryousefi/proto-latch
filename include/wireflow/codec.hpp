@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Directional codecs for application and wire values.
+ */
+
 #ifndef WIREFLOW_CODEC_HPP
 #define WIREFLOW_CODEC_HPP
 
@@ -31,7 +36,17 @@ struct DefaultCodec : std::false_type {};
 
 } // namespace wireflow::detail
 
-// Specialize Codec for domain conversions that require field mapping.
+/**
+ * @brief Convert values for a source and destination type pair.
+ *
+ * The default codec constructs @c Output from the input. A matching envelope
+ * binding supplies the default for envelope conversions. To define a custom
+ * mapping, specialize the global @c Codec at namespace scope with a static
+ * @c process function and declare the specialization before using the pair.
+ *
+ * @tparam Input Source type used to select the codec.
+ * @tparam Output Type returned by the conversion.
+ */
 template <typename Input, typename Output>
 class Codec {
     using Value = std::remove_cv_t<std::remove_reference_t<Input>>;
@@ -47,30 +62,53 @@ class Codec {
     }
 
 public:
+    /// Convert a mutable lvalue.
     static Output process(Value& input) {
         return processDefault(input);
     }
 
+    /// Convert a const lvalue.
     static Output process(const Value& input) {
         return processDefault(input);
     }
 
+    /// Convert an rvalue, moving from it when the output constructor does so.
     static Output process(Value&& input) {
         return processDefault(std::move(input));
     }
 
+    /**
+     * @brief Convert a shared pointer's pointee as a const reference.
+     * @tparam Pointee Type stored in the shared pointer.
+     * @param input Shared pointer to the source object.
+     * @return The converted value.
+     * @throws std::invalid_argument If @p input is null.
+     */
     template <typename Pointee>
     static Output process(const std::shared_ptr<Pointee>& input) {
         return process(wireflow::detail::inputValue(input));
     }
 };
 
+/// Public codec and envelope conversion APIs.
 namespace wireflow {
 
 using ::Codec;
 
-// Shared pointers borrow the pointee as const. A specialized codec receives
-// the pointee, so its conversion methods can also serve ordinary inputs.
+/**
+ * @brief Convert a value using the codec for the requested type pair.
+ *
+ * A direct argument keeps its value category. For a @c std::shared_ptr,
+ * the codec receives a const reference to the pointee for the call.
+ *
+ * @tparam Input Source type used to select the codec.
+ * @tparam Output Type returned by the conversion.
+ * @tparam Value Deduced type of the supplied argument.
+ * @param value Input object or shared pointer to the input object.
+ * @return The result of @c Codec<Input,Output>::process.
+ * @throws std::invalid_argument If @p value is a null shared pointer. The
+ * envelope codec also throws for an invalid binding or an unexpected arm.
+ */
 template <typename Input, typename Output, typename Value>
 Output convert(Value&& value) {
     return Codec<Input, Output>::process(detail::inputValue(std::forward<Value>(value)));

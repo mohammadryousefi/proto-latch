@@ -1,0 +1,172 @@
+# WireFlow C++ guide
+
+WireFlow converts application objects to and from generated message objects.
+Your application supplies the schemas and decides how to serialize, parse, and
+deliver the messages.
+
+## Add WireFlow to your project
+
+The core header requires C++17. The CMake package and build helpers require
+CMake 3.21 or newer. For an installed copy, add its prefix to
+`CMAKE_PREFIX_PATH` and use the exported target.
+
+```cmake
+find_package(WireFlow 0.1 CONFIG REQUIRED)
+target_link_libraries(my_app PRIVATE WireFlow::WireFlow)
+```
+
+To build from a checkout inside your project, use
+`add_subdirectory(external/WireFlow)` in place of `find_package`. Both setups
+provide `WireFlow::WireFlow` and the build helpers below.
+
+## Convert a value
+
+Include `<wireflow/codec.hpp>`. `wireflow::convert<Input, Output>(value)` selects
+`Codec<Input, Output>`. The default codec constructs `Output` from the supplied
+value, so ordinary C++ types work with the core header alone.
+
+```cpp
+#include <wireflow/codec.hpp>
+
+const auto number = wireflow::convert<int, long>(42);
+```
+
+Conversion preserves the value category of a direct argument. Passing a
+`std::shared_ptr<T>` lends the codec a `const T&` for the call. A null shared
+pointer raises `std::invalid_argument`. A codec that returns a view must respect
+the lifetime of its input.
+
+## Map an application type and bind a `oneof`
+
+Create a schema at `proto/readings.proto`.
+
+```proto
+syntax = "proto3";
+package example.wire;
+
+message Reading {
+  uint32 sensor_id = 1;
+  sint32 value = 2;
+}
+
+message ApplicationMessage {
+  oneof payload {
+    Reading reading = 1;
+  }
+}
+```
+
+Create your executable or library target before calling `wireflow_add_protos`.
+For a project that uses an installed WireFlow package, put this in its
+`CMakeLists.txt`.
+
+```cmake
+cmake_minimum_required(VERSION 3.21)
+project(ReadingApp LANGUAGES CXX)
+
+find_package(WireFlow 0.1 CONFIG REQUIRED)
+add_executable(my_app main.cpp)
+wireflow_add_protos(my_app PROTO_ROOT proto PROTOS proto/readings.proto)
+```
+
+The helper runs `protoc`, adds the generated C++ sources and include directory
+to `my_app`, and links WireFlow and `protobuf::libprotobuf`. It requires
+`protobuf::protoc` and a matching C++ runtime. Add your Protobuf install prefix
+to `CMAKE_PREFIX_PATH` if CMake needs help finding it. The generated files sit
+under `wireflow/<target>` in the calling build directory and preserve the path
+relative to `PROTO_ROOT`. Here the include is `"readings.pb.h"`.
+
+Paths in the helper are relative to the calling source directory.
+`PROTO_ROOT` defaults to that directory. `IMPORT_DIRS` passes additional
+schema search paths to `protoc`, and `DEPENDS` makes changes to externally
+maintained imports trigger regeneration. List schemas that need their own
+generated C++ in `PROTOS` under the appropriate schema root. Generated sources,
+include paths, and link dependencies are attached to the target privately.
+
+Put the following in `main.cpp`. Define one `Codec` specialization for each
+payload direction and use a single `EnvelopeBinding` to reuse both with the
+generated envelope.
+
+```cpp
+#include <wireflow/envelope_codec.hpp>
+#include "readings.pb.h"
+
+#include <cstdint>
+#include <string>
+
+struct Reading {
+    std::uint32_t sensorId;
+    std::int32_t value;
+};
+
+using WireReading = example::wire::Reading;
+using ApplicationMessage = example::wire::ApplicationMessage;
+
+template <>
+struct Codec<Reading, WireReading> {
+    static WireReading process(const Reading& reading) {
+        WireReading message;
+        message.set_sensor_id(reading.sensorId);
+        message.set_value(reading.value);
+        return message;
+    }
+};
+
+template <>
+struct Codec<WireReading, Reading> {
+    static Reading process(const WireReading& message) {
+        return Reading{message.sensor_id(), message.value()};
+    }
+};
+
+template <>
+struct wireflow::EnvelopeBinding<Reading, ApplicationMessage>
+    : wireflow::EnvelopeField<WireReading, ApplicationMessage::kReadingFieldNumber> {};
+
+int main() {
+    const auto envelope = wireflow::convert<Reading, ApplicationMessage>(Reading{731, -28});
+
+    std::string packet;
+    if (!envelope.SerializeToString(&packet)) {
+        return 1;
+    }
+
+    ApplicationMessage incoming;
+    if (!incoming.ParseFromString(packet)) {
+        return 1;
+    }
+
+    const auto reading = wireflow::convert<ApplicationMessage, Reading>(incoming);
+    return reading.sensorId == 731 && reading.value == -28 ? 0 : 1;
+}
+```
+
+Declare specializations at namespace scope before their first use. When codec
+definitions live in separate source files, put the specialization declarations
+in a header and attach the implementations with
+`wireflow_add_codecs(my_app SOURCES src/reading_codec.cpp)`. This helper adds
+the supplied files to the existing target and links `WireFlow::WireFlow`.
+
+The envelope helper uses full Protobuf descriptors and reflection. Its field
+must be a message member of a `oneof` with the specified wire type. An invalid
+binding, or an incoming envelope with the expected arm unset, raises
+`std::invalid_argument`. For an envelope that can carry several payloads, the
+application can inspect `payload_case()` and select the destination type before
+calling `convert`.
+
+## Run the bundled demo
+
+From the WireFlow repository root, configure the example and build it with a
+Protobuf installation available to CMake.
+
+```sh
+cmake -S . -B build-example -DCMAKE_BUILD_TYPE=Release -DWIREFLOW_BUILD_EXAMPLE=ON
+cmake --build build-example --config Release
+ctest --test-dir build-example -C Release --output-on-failure
+```
+
+Run `wireflow_example_app` in your IDE or from
+`build-example/examples/protobuf_example`. A multi-config generator places it
+in the `Release` subdirectory. The example's application
+serializes `Reading` and `Status` envelopes, delivers them through an in-memory
+channel, and dispatches the converted objects to its receiver.

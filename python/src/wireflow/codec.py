@@ -10,7 +10,11 @@ _Definition = TypeVar("_Definition")
 
 
 class Codec:
-    """Keep the conversions for an application in one registry."""
+    """Store directional converters in an application-local registry.
+
+    Converters are keyed by exact source and destination classes. Each Codec
+    instance has its own mappings and can bind them to Protobuf oneof fields.
+    """
 
     def __init__(self) -> None:
         self._converters: _registration.Converters = {}
@@ -18,7 +22,18 @@ class Codec:
     def register(
         self, source_type: Type[_Source], target_type: Type[_Target]
     ) -> Callable[[Callable[[_Source], _Target]], Callable[[_Source], _Target]]:
-        """Register a function for one exact source and target type pair."""
+        """Create a decorator for one direction of a conversion.
+
+        Parameters
+        ----------
+        source_type
+            Exact class of the value the converter accepts.
+        target_type
+            Destination class the converter returns.
+
+        The decorator installs the mapping and returns the original function.
+        Applying it to an already registered pair raises ValueError.
+        """
 
         return _registration.converter_decorator(
             source_type, target_type, self._install_converters
@@ -56,10 +71,28 @@ class Codec:
         envelope: Optional[Type[object]] = None,
         field: Optional[str] = None,
     ) -> Union[None, Callable[[Type[_Definition]], Type[_Definition]]]:
-        """Register a payload codec pair and optionally both envelope conversions.
+        """Register two payload conversions with an optional envelope binding.
 
-        With no functions supplied, decorate a class that defines static
-        ``to_wire`` and ``from_wire`` methods.
+        Parameters
+        ----------
+        domain_type, wire_type
+            Distinct application and wire classes for the conversion pair.
+        to_wire, from_wire
+            Callables for the application-to-wire and wire-to-application
+            directions. Omit both to use the class decorator form.
+        envelope, field
+            Optional Protobuf envelope class and its message-valued oneof
+            field name. Supply them together to register both envelope
+            directions alongside the payload pair.
+
+        With both callables supplied, install the mappings and return None.
+        With both omitted, return a decorator that registers a class's static
+        ``to_wire`` and ``from_wire`` methods and returns the original class.
+
+        Registration raises TypeError if either converter is missing or
+        non-callable. Identical payload classes, invalid envelope settings,
+        and duplicate mappings raise ValueError. Each installation checks all
+        its mappings before updating the registry.
         """
         install = _registration.pair_installer(
             domain_type, wire_type, envelope, field, self.convert, self._install_converters
@@ -79,7 +112,26 @@ class Codec:
         *,
         field: str,
     ) -> None:
-        """Register both directions through one Protobuf envelope field."""
+        """Bind both envelope directions to one Protobuf oneof field.
+
+        Parameters
+        ----------
+        domain_type
+            Application class to convert to and from the envelope.
+        wire_type
+            Generated Protobuf class of the enclosed message.
+        envelope_type
+            Generated Protobuf class that owns the field.
+        field
+            Name of the message-valued oneof field whose type is wire_type.
+
+        Install both directions and return None. Each direction uses convert
+        for the inner payload conversion. Reading an envelope checks that the
+        bound oneof field is active.
+
+        An invalid field or envelope type, or a duplicate mapping, raises
+        ValueError before either direction is added to the registry.
+        """
         converters = _registration.envelope_converters(
             domain_type, wire_type, envelope_type, field, self.convert
         )
@@ -92,7 +144,22 @@ class Codec:
         self._converters.update(converters)
 
     def convert(self, value: object, target_type: Type[_Target]) -> _Target:
-        """Convert a value with its registered mapping or pass an exact match through."""
+        """Convert a value using its exact source class and the target class.
+
+        Parameters
+        ----------
+        value
+            Object to convert. Its source class is determined by type(value).
+        target_type
+            Class to look up as the destination of the conversion.
+
+        Return the registered converter's result. If the types are identical
+        and the pair has no converter, return value itself.
+
+        An unregistered pair of distinct types raises TypeError. Envelope
+        conversions raise ValueError if the bound oneof field is unset or a
+        different field is active. Exceptions from converters propagate.
+        """
         source_type = type(value)
         converter = self._converters.get((source_type, target_type))
         if converter is not None:

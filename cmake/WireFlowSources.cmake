@@ -1,8 +1,8 @@
 include_guard(GLOBAL)
 
-# Paths are relative to the calling source directory. PROTO_ROOT determines
-# the generated header paths, and IMPORT_DIRS adds search paths for imports.
-# DEPENDS lists imported schema files maintained outside the PROTOS list.
+# Generate C++ Protobuf sources for an existing target. PROTOS, PROTO_ROOT,
+# and IMPORT_DIRS resolve relative to the calling source directory. Generated
+# paths follow PROTO_ROOT, and DEPENDS tracks additional imported schemas.
 function(wireflow_add_protos target)
     cmake_parse_arguments(PARSE_ARGV 1 inputs "" "PROTO_ROOT"
         "PROTOS;IMPORT_DIRS;DEPENDS"
@@ -74,7 +74,7 @@ function(wireflow_add_protos target)
     target_link_libraries("${target}" PRIVATE WireFlow::WireFlow protobuf::libprotobuf)
 endfunction()
 
-# Compile the parent's codec specialization source files into its target.
+# Add the application's codec specialization source files to an existing target.
 function(wireflow_add_codecs target)
     cmake_parse_arguments(PARSE_ARGV 1 inputs "" "" "SOURCES")
     if(inputs_UNPARSED_ARGUMENTS OR inputs_KEYWORDS_MISSING_VALUES OR NOT inputs_SOURCES)

@@ -3,3 +3,5 @@ __pycache__/
 *.egg-info/
 /python/build/
 /build-python/
+/build-docs/
+/dist/

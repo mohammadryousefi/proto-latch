@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Bind application objects to generated Protobuf oneof fields.
+ */
+
 #ifndef WIREFLOW_ENVELOPE_CODEC_HPP
 #define WIREFLOW_ENVELOPE_CODEC_HPP
 
@@ -13,13 +18,35 @@
 
 namespace wireflow {
 
+/**
+ * @brief Name the payload type and field number for an envelope binding.
+ * @tparam Wire Generated message type of the selected oneof field.
+ * @tparam Number Protobuf field number, such as the generated constant
+ *     @c ApplicationMessage::kReadingFieldNumber.
+ */
 template <typename Wire, int Number>
 struct EnvelopeField {
+    /// Generated message type stored in the bound field.
     using WireMessage = Wire;
+    /// Protobuf field number used to find the bound field.
     static constexpr int fieldNumber = Number;
 };
 
-// Specialize with EnvelopeField to bind both directions for an object and its envelope.
+/**
+ * @brief Bind both conversion directions for an object and a generated envelope.
+ *
+ * Specialize this template with an @c EnvelopeField base before converting the
+ * pair. The binding reuses the codecs between @c Object and the payload type.
+ * Encoding selects the bound oneof field. Decoding requires that field to be
+ * active. An invalid field binding or a missing or different arm raises
+ * @c std::invalid_argument during conversion.
+ *
+ * The envelope and payload must be distinct generated message types that
+ * support the full Protobuf descriptor and reflection APIs.
+ *
+ * @tparam Object Application type converted to and from the payload.
+ * @tparam Envelope Generated Protobuf message that owns the oneof field.
+ */
 template <typename Object, typename Envelope>
 struct EnvelopeBinding {};
 
