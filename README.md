@@ -10,18 +10,15 @@ serialize and parse messages and owns routing and delivery.
 - [C++ guide](docs/cpp.md) covers CMake integration, payload codecs, and `oneof` bindings.
 - [Python guide](docs/python.md) covers installations, registration, and the shared Protobuf example.
 - [API reference](docs/api.md) shows how to generate C++ and Python API docs and links to the CMake generation reference.
-- [Changelog](CHANGELOG.md) lists the features in 0.1.0.
+- [Changelog](CHANGELOG.md) lists changes by release.
 - [Release guide](docs/release.md) covers building and checking the distribution files.
 
 ## CMake
 
-Open this directory as a CMake project in CLion and select
-`wireflow_check` to build and run a small check of the default `Codec` with a
-C++17 compiler. The target is available when configuring this directory as the
-top-level project.
-
-To build the check and install the header-only package from the command line,
-run the following commands.
+The CMake build requires CMake 3.16 or newer and a C++17 compiler. The
+top-level build includes `wireflow_check`, a small executable that exercises
+the default `Codec`. Build it and install the header-only package with these
+commands.
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
@@ -40,14 +37,14 @@ find_package(WireFlow CONFIG REQUIRED)
 add_executable(my_app main.cpp)
 target_link_libraries(my_app PRIVATE WireFlow::WireFlow)
 
-wireflow_add_protos(my_app
+wireflow_add_protobuf(my_app
     PROTO_ROOT proto
     PROTOS proto/sensors/reading.proto proto/application_message.proto
 )
 wireflow_add_codecs(my_app SOURCES src/payload_codecs.cpp)
 ```
 
-- `wireflow_add_protos` discovers Protobuf C++ and `protoc`, generates
+- `wireflow_add_protobuf` discovers Protobuf C++ and `protoc`, generates
   and compiles C++ code in the parent's build tree, and links the Protobuf
   runtime into the target. With `PROTO_ROOT proto`, include generated headers
   as `"sensors/reading.pb.h"`. The default root is the calling source directory.
@@ -60,7 +57,7 @@ wireflow_add_codecs(my_app SOURCES src/payload_codecs.cpp)
   attached source file.
 - Without CMake integration, add the package's `include/` directory to the
   parent's include paths. Build and link the generated Protobuf code in the
-  parent as usual. The CMake helpers require CMake 3.21 or newer.
+  parent as usual.
 
 ## C++ codecs
 
@@ -104,22 +101,18 @@ attempt the conversion.
 
 ## Unit tests
 
-Run **All CTest** in CLion to see each case and its pass or fail result. To run
-one GoogleTest case, use the gutter icon beside its `TEST` definition. You can
-also run all cases through CTest from the command line after building.
+Configure and build the tests, then run the GoogleTest cases through CTest.
 
 ```sh
 cmake -S . -B build-tests -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
 cmake --build build-tests --config Release
-ctest --test-dir build-tests -C Release --output-on-failure
+cmake -E chdir build-tests ctest -C Release --output-on-failure
 ```
 
 The base tests exercise codecs with ordinary C++ types. CMake uses an
 installed GoogleTest package or fetches the pinned version when configuring
-the tests.
-When running CTest from a Windows shell with MinGW, include the toolchain's
-`bin` directory on `PATH` so Windows can load the C++ runtime.
-Set `BUILD_TESTING=OFF` at configure time to omit the test target.
+the tests. Pass `-R <pattern>` to CTest to select individual cases. Set
+`BUILD_TESTING=OFF` at configure time to omit the test target.
 
 ## Protobuf example
 
@@ -164,14 +157,13 @@ The example requires the Protobuf C++ runtime and a matching `protoc`.
 ```sh
 cmake -S . -B build-example -DCMAKE_BUILD_TYPE=Release -DWIREFLOW_BUILD_EXAMPLE=ON
 cmake --build build-example --config Release
-ctest --test-dir build-example -C Release --output-on-failure
+cmake -E chdir build-example ctest -C Release --output-on-failure
 ```
 
 If Protobuf is installed outside CMake's search paths, pass its install prefix
-as `CMAKE_PREFIX_PATH`. In CLion, add `-DWIREFLOW_BUILD_EXAMPLE=ON`
-to the CMake profile options and run `wireflow_example_app`.
-Run **All CTest** to see the example's Protobuf and transport cases alongside
-the base library cases when `BUILD_TESTING` is enabled.
+as `CMAKE_PREFIX_PATH`. See the [C++ guide](docs/cpp.md#run-the-bundled-demo)
+for the location of `wireflow_example_app`. CTest runs the example and base
+library cases when `BUILD_TESTING` is enabled.
 
 ## Python companion
 
@@ -233,10 +225,11 @@ The [Python example](examples/protobuf_example/python/example.py) runs the same
 `SerializeToString()` and `FromString()` on the generated message and handles
 delivery in the example app. Install the Python Protobuf runtime, generate the
 modules from the shared schemas, and run the loopback from the repository root.
-Use the full path to `protoc` if your shell cannot find it.
+Use a `protoc` compatible with your Python runtime. The default backend in
+Protobuf 4.21 requires `protoc` 3.19 or newer.
 
 ```powershell
-python -m pip install 'protobuf>=4.21'
+python -m pip install ./python 'protobuf>=4.21'
 $schema = 'examples/protobuf_example/proto'
 New-Item -ItemType Directory -Path build-python -Force | Out-Null
 protoc "--proto_path=$schema" --python_out=build-python `

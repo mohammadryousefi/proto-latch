@@ -3,13 +3,13 @@ include_guard(GLOBAL)
 # Generate C++ Protobuf sources for an existing target. PROTOS, PROTO_ROOT,
 # and IMPORT_DIRS resolve relative to the calling source directory. Generated
 # paths follow PROTO_ROOT, and DEPENDS tracks additional imported schemas.
-function(wireflow_add_protos target)
+function(wireflow_add_protobuf target)
     cmake_parse_arguments(PARSE_ARGV 1 inputs "" "PROTO_ROOT"
         "PROTOS;IMPORT_DIRS;DEPENDS"
     )
     if(inputs_UNPARSED_ARGUMENTS OR inputs_KEYWORDS_MISSING_VALUES OR NOT inputs_PROTOS)
         message(FATAL_ERROR
-            "Expected wireflow_add_protos(target PROTOS files... "
+            "Expected wireflow_add_protobuf(target PROTOS files... "
             "[PROTO_ROOT directory] [IMPORT_DIRS directories...] [DEPENDS files...])"
         )
     endif()
@@ -30,10 +30,14 @@ function(wireflow_add_protos target)
     if(NOT DEFINED inputs_PROTO_ROOT)
         set(inputs_PROTO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}")
     endif()
-    cmake_path(ABSOLUTE_PATH inputs_PROTO_ROOT NORMALIZE OUTPUT_VARIABLE proto_root)
+    get_filename_component(proto_root "${inputs_PROTO_ROOT}" ABSOLUTE
+        BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+    string(REGEX REPLACE "/+$" "" proto_root_prefix "${proto_root}")
+    string(APPEND proto_root_prefix "/")
     set(import_options "--proto_path=${proto_root}")
     foreach(import_dir IN LISTS inputs_IMPORT_DIRS)
-        cmake_path(ABSOLUTE_PATH import_dir NORMALIZE)
+        get_filename_component(import_dir "${import_dir}" ABSOLUTE
+            BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
         list(APPEND import_options "--proto_path=${import_dir}")
     endforeach()
 
@@ -41,14 +45,15 @@ function(wireflow_add_protos target)
     set(proto_files)
     set(generated_sources)
     foreach(proto IN LISTS inputs_PROTOS)
-        cmake_path(ABSOLUTE_PATH proto NORMALIZE)
-        cmake_path(IS_PREFIX proto_root "${proto}" NORMALIZE in_proto_root)
-        if(NOT in_proto_root OR NOT proto MATCHES "\\.proto$")
+        get_filename_component(proto "${proto}" ABSOLUTE
+            BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+        string(FIND "${proto}" "${proto_root_prefix}" prefix_position)
+        if(NOT prefix_position EQUAL 0 OR NOT proto MATCHES "[.]proto$")
             message(FATAL_ERROR "Schema '${proto}' must be a .proto file inside '${proto_root}'")
         endif()
 
-        cmake_path(RELATIVE_PATH proto BASE_DIRECTORY "${proto_root}" OUTPUT_VARIABLE relative_proto)
-        cmake_path(REMOVE_EXTENSION relative_proto LAST_ONLY OUTPUT_VARIABLE stem)
+        file(RELATIVE_PATH relative_proto "${proto_root}" "${proto}")
+        string(REGEX REPLACE "[.]proto$" "" stem "${relative_proto}")
         list(APPEND proto_files "${proto}")
         list(APPEND generated_sources
             "${generated_dir}/${stem}.pb.cc"

@@ -117,8 +117,10 @@ assert codec.convert(received, Reading) == reading
 
 The [demo](../examples/protobuf_example/python/example.py) uses Python classes
 generated from the same schemas as the C++ example and sends two payload types
-over an in-memory loopback. Install the Protobuf runtime and use `protoc` to
-generate the Python modules. Run these commands from the repository root.
+over an in-memory loopback. Generate the Python modules with a `protoc`
+compatible with your Python Protobuf runtime. The default backend in Protobuf
+4.21 requires `protoc` 3.19 or newer. Run these commands from the repository
+root.
 
 ### PowerShell
 

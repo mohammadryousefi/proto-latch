@@ -6,7 +6,7 @@ target_compile_features(wireflow_example PUBLIC cxx_std_17)
 target_include_directories(wireflow_example PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/include"
 )
-wireflow_add_protos(wireflow_example
+wireflow_add_protobuf(wireflow_example
     PROTO_ROOT proto
     PROTOS
         proto/application_messages/example_project/application_message.proto
@@ -34,5 +34,5 @@ if(BUILD_TESTING)
     target_include_directories(wireflow_example_tests PRIVATE
         "$<TARGET_PROPERTY:wireflow_example,INCLUDE_DIRECTORIES>"
     )
-    gtest_discover_tests(wireflow_example_tests DISCOVERY_MODE PRE_TEST)
+    gtest_discover_tests(wireflow_example_tests ${wireflow_gtest_discovery_options})
 endif()

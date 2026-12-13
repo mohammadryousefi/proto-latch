@@ -7,7 +7,7 @@ deliver the messages.
 ## Add WireFlow to your project
 
 The core header requires C++17. The CMake package and build helpers require
-CMake 3.21 or newer. For an installed copy, add its prefix to
+CMake 3.16 or newer. For an installed copy, add its prefix to
 `CMAKE_PREFIX_PATH` and use the exported target.
 
 ```cmake
@@ -56,17 +56,17 @@ message ApplicationMessage {
 }
 ```
 
-Create your executable or library target before calling `wireflow_add_protos`.
+Create your executable or library target before calling `wireflow_add_protobuf`.
 For a project that uses an installed WireFlow package, put this in its
 `CMakeLists.txt`.
 
 ```cmake
-cmake_minimum_required(VERSION 3.21)
+cmake_minimum_required(VERSION 3.16)
 project(ReadingApp LANGUAGES CXX)
 
 find_package(WireFlow 0.1 CONFIG REQUIRED)
 add_executable(my_app main.cpp)
-wireflow_add_protos(my_app PROTO_ROOT proto PROTOS proto/readings.proto)
+wireflow_add_protobuf(my_app PROTO_ROOT proto PROTOS proto/readings.proto)
 ```
 
 The helper runs `protoc`, adds the generated C++ sources and include directory
@@ -162,11 +162,10 @@ Protobuf installation available to CMake.
 ```sh
 cmake -S . -B build-example -DCMAKE_BUILD_TYPE=Release -DWIREFLOW_BUILD_EXAMPLE=ON
 cmake --build build-example --config Release
-ctest --test-dir build-example -C Release --output-on-failure
+cmake -E chdir build-example ctest -C Release --output-on-failure
 ```
 
-Run `wireflow_example_app` in your IDE or from
-`build-example/examples/protobuf_example`. A multi-config generator places it
-in the `Release` subdirectory. The example's application
-serializes `Reading` and `Status` envelopes, delivers them through an in-memory
-channel, and dispatches the converted objects to its receiver.
+Run `wireflow_example_app` from `build-example/examples/protobuf_example`.
+A multi-config generator places it in the `Release` subdirectory. The
+application serializes `Reading` and `Status` envelopes, delivers them through
+an in-memory channel, and dispatches the converted objects to its receiver.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1
+
+- Support CMake 3.16 and newer for standalone, vendored, and installed C++ builds.
+- Support full Protobuf 3.6 messages in the C++ `oneof` envelope helper.
+- Rename the CMake helper for Protobuf generation to `wireflow_add_protobuf`.
+- Document toolchain requirements and command-line build and test workflows.
+
 ## 0.1.0
 
 - Header-only C++17 codecs for directional conversion between application and message types. The default codec constructs the output from the input, and applications can supply explicit specializations.

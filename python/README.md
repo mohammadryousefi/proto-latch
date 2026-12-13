@@ -9,11 +9,11 @@ Install Protobuf in applications that use generated Protobuf messages.
 
 ## Install
 
-Install the 0.1.0 `wireflow-protobuf` wheel from the directory where you saved
+Install the 0.1.1 `wireflow-protobuf` wheel from the directory where you saved
 it. The Python import is `wireflow`.
 
 ```sh
-python -m pip install ./wireflow_protobuf-0.1.0-py3-none-any.whl
+python -m pip install ./wireflow_protobuf-0.1.1-py3-none-any.whl
 ```
 
 From the WireFlow source checkout, use `python -m pip install ./python`.

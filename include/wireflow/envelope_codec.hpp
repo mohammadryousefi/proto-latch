@@ -79,6 +79,20 @@ const google::protobuf::FieldDescriptor* envelopeField() {
     return field;
 }
 
+template <typename Wire>
+const Wire* generatedPayload(const google::protobuf::Message& payload) {
+#if defined(GOOGLE_PROTOBUF_VERSION) && GOOGLE_PROTOBUF_VERSION < 3008000
+    // A generated type and a dynamic message may share a descriptor, but
+    // each has its own reflection object.
+    if (payload.GetReflection() != Wire::default_instance().GetReflection()) {
+        return nullptr;
+    }
+    return static_cast<const Wire*>(&payload);
+#else
+    return google::protobuf::DynamicCastToGenerated<Wire>(&payload);
+#endif
+}
+
 template <typename Input, typename Output>
 struct DefaultCodec<Input, Output,
     std::enable_if_t<hasEnvelopeBinding<EnvelopeBinding<Input, Output>> ||
@@ -106,7 +120,7 @@ struct DefaultCodec<Input, Output,
                 throw std::invalid_argument("Expected envelope payload " + field->full_name());
             }
             const auto& payload = reflection->GetMessage(value, field);
-            const auto* wire = google::protobuf::DynamicCastToGenerated<Wire>(&payload);
+            const auto* wire = generatedPayload<Wire>(payload);
             if (wire == nullptr) {
                 throw std::invalid_argument("Unexpected wire message type for " + field->full_name());
             }

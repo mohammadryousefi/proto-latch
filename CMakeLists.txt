@@ -1,5 +1,5 @@
-cmake_minimum_required(VERSION 3.21)
-project(WireFlow VERSION 0.1.0 LANGUAGES CXX)
+cmake_minimum_required(VERSION 3.16...3.21)
+project(WireFlow VERSION 0.1.1 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
@@ -14,12 +14,17 @@ target_include_directories(WireFlow INTERFACE
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/WireFlowSources.cmake")
 
-if(PROJECT_IS_TOP_LEVEL)
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     add_executable(wireflow_check checks/standalone.cpp)
     target_link_libraries(wireflow_check PRIVATE WireFlow::WireFlow)
 
     include(CTest)
     if(BUILD_TESTING)
+        set(wireflow_gtest_discovery_options)
+        if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.18)
+            set(wireflow_gtest_discovery_options DISCOVERY_MODE PRE_TEST)
+        endif()
+
         find_package(GTest CONFIG QUIET)
         if(NOT TARGET GTest::gtest_main)
             include(FetchContent)
@@ -43,7 +48,7 @@ if(PROJECT_IS_TOP_LEVEL)
             WireFlow::WireFlow
             GTest::gtest_main
         )
-        gtest_discover_tests(wireflow_tests DISCOVERY_MODE PRE_TEST)
+        gtest_discover_tests(wireflow_tests ${wireflow_gtest_discovery_options})
     endif()
 
     option(WIREFLOW_BUILD_EXAMPLE "Build the example library with Protobuf" OFF)

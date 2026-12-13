@@ -1,15 +1,18 @@
 # CMake and Protobuf generation API
 
-WireFlow provides these helpers with CMake 3.21 or newer. Load WireFlow with
+WireFlow provides these helpers with CMake 3.16 or newer. Load WireFlow with
 `find_package(WireFlow CONFIG REQUIRED)` or `add_subdirectory` to make both
 helpers and `WireFlow::WireFlow` available. Create the executable or library
 target before calling either helper. CMake must be able to add private
 sources and link dependencies to that target.
 
-## `wireflow_add_protos`
+## `wireflow_add_protobuf`
+
+Call the helper from the `CMakeLists.txt` that defines the target so the
+generated sources and build rules share its directory scope.
 
 ```cmake
-wireflow_add_protos(target
+wireflow_add_protobuf(target
     PROTOS files...
     [PROTO_ROOT directory]
     [IMPORT_DIRS directories...]
@@ -73,13 +76,13 @@ Given `src/main.cpp`, `src/reading_codec.cpp`, and a `proto` directory whose
 application as follows.
 
 ```cmake
-cmake_minimum_required(VERSION 3.21)
+cmake_minimum_required(VERSION 3.16)
 project(ReadingApp LANGUAGES CXX)
 
 find_package(WireFlow CONFIG REQUIRED)
 add_executable(reading_app src/main.cpp)
 
-wireflow_add_protos(reading_app
+wireflow_add_protobuf(reading_app
     PROTO_ROOT proto
     PROTOS proto/sensors/reading.proto proto/application_message.proto
 )
