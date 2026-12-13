@@ -152,3 +152,45 @@ PYTHONPATH="$PWD/build-python" python -m unittest discover -s examples/protobuf_
 ```
 
 The demo prints `Sensor 731 reported -28` and `Diagnostics healthy`.
+
+## Test a C++ and Python round trip
+
+The test reads an envelope written by the C++ example, converts it to a
+Python `Reading`, and sends an updated reading back to C++ as a new envelope.
+Install the Python Protobuf runtime in the interpreter CMake will use. The
+example's `protoc` must generate bindings compatible with that runtime.
+Use `-DPython3_EXECUTABLE=/path/to/python` to select an interpreter explicitly.
+
+Build the test and run it through CTest from the repository root.
+
+```sh
+cmake -S . -B build-example -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DWIREFLOW_BUILD_EXAMPLE=ON -DWIREFLOW_BUILD_CROSS_LANGUAGE_TEST=ON
+cmake --build build-example --config Release
+cmake -E chdir build-example ctest -C Release -R ProtobufInterop --output-on-failure
+```
+
+The build also generates the Python modules under
+`build-example/examples/protobuf_example/python-protos`. To run the same
+test directly with `unittest`, point `WIREFLOW_CPP_EXCHANGE` to the built
+`wireflow_example_wire_exchange` executable. With a multi-config generator,
+the executable is in the `Release` subdirectory.
+
+### PowerShell
+
+```powershell
+$example = 'build-example/examples/protobuf_example'
+$env:WIREFLOW_CPP_EXCHANGE = (Resolve-Path "$example/wireflow_example_wire_exchange.exe").Path
+$env:PYTHONPATH = "$example/python-protos;python/src"
+python -m unittest discover -s examples/protobuf_example/python -p test_wire_exchange.py -v
+```
+
+### POSIX shell
+
+```sh
+example=build-example/examples/protobuf_example
+WIREFLOW_CPP_EXCHANGE="$example/wireflow_example_wire_exchange" \
+PYTHONPATH="$example/python-protos:python/src" \
+python -m unittest discover -s examples/protobuf_example/python -p test_wire_exchange.py -v
+```
+
+Direct test discovery skips the round trip if `WIREFLOW_CPP_EXCHANGE` is unset.

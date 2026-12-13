@@ -165,6 +165,10 @@ as `CMAKE_PREFIX_PATH`. See the [C++ guide](docs/cpp.md#run-the-bundled-demo)
 for the location of `wireflow_example_app`. CTest runs the example and base
 library cases when `BUILD_TESTING` is enabled.
 
+The [cross-language test](docs/python.md#test-a-c-and-python-round-trip)
+exchanges serialized envelopes between C++ and Python. It runs with either
+CTest or `unittest`.
+
 ## Python companion
 
 The companion targets Python 3.7 or newer. Its distribution name is
