@@ -1,14 +1,13 @@
-# ProtobufTemplates
+# WireFlow
 
-A header-only C++17 package for serializing Protobuf messages and adapting them
-to a project's communications interface. The parent project supplies its
-`.proto` files, generated message types, transport, and application-specific
-`Codec` specializations.
+WireFlow maps application objects to Protobuf messages and back in C++ and
+Python. It provides a header-only C++17 library and a native Python companion.
+The application supplies its `.proto` files, transport, and codec mappings.
 
 ## CMake
 
 Open this directory as a CMake project in CLion and select
-`protobuf_templates_check` to build and run a small check of the public
+`wireflow_check` to build and run a small check of the public
 headers and default `Codec`. The check requires a C++17 compiler and does
 not require Protobuf. It is available when configuring this directory as
 the top-level project.
@@ -27,27 +26,27 @@ CMake's default search paths. The parent can then find the package or bring the
 source tree in with `add_subdirectory`.
 
 ```cmake
-find_package(ProtobufTemplates CONFIG REQUIRED)
-# For a source checkout, use add_subdirectory(path/to/ProtobufTemplates)
+find_package(WireFlow CONFIG REQUIRED)
+# For a source checkout, use add_subdirectory(path/to/WireFlow)
 
 add_executable(my_app main.cpp)
-target_link_libraries(my_app PRIVATE ProtobufTemplates::ProtobufTemplates)
+target_link_libraries(my_app PRIVATE WireFlow::WireFlow)
 
-protobuf_templates_add_protos(my_app
+wireflow_add_protos(my_app
     PROTO_ROOT proto
     PROTOS proto/wire/comms.proto proto/wire/envelope.proto
 )
-protobuf_templates_add_codecs(my_app SOURCES src/payload_codecs.cpp)
+wireflow_add_codecs(my_app SOURCES src/payload_codecs.cpp)
 ```
 
-- `protobuf_templates_add_protos` discovers Protobuf C++ and `protoc`, generates
+- `wireflow_add_protos` discovers Protobuf C++ and `protoc`, generates
   and compiles C++ code in the parent's build tree, and links the Protobuf
   runtime into the target. With `PROTO_ROOT proto`, include generated headers
   as `"wire/comms.pb.h"`. The default root is the calling source directory.
   Use `IMPORT_DIRS` for extra schema search paths and `DEPENDS` to track
   imported schema files outside the call's `PROTOS` list. If an imported schema
   needs generated C++ code, add it to `PROTOS` in a call using its schema root.
-- `protobuf_templates_add_codecs` compiles the parent's specialization source
+- `wireflow_add_codecs` compiles the parent's specialization source
   files. Include the header declaring each explicit `Codec<Input, Output>`
   specialization before calling it. Put its `process` definitions in the
   attached source file.
@@ -114,14 +113,14 @@ The example app sends both payloads over an in-memory transport.
 The example requires the Protobuf C++ runtime and a matching `protoc`.
 
 ```sh
-cmake -S . -B build-example -DPROTOBUF_TEMPLATES_BUILD_EXAMPLE=ON
+cmake -S . -B build-example -DWIREFLOW_BUILD_EXAMPLE=ON
 cmake --build build-example --config Release
 ctest --test-dir build-example -C Release --output-on-failure
 ```
 
 If Protobuf is installed outside CMake's search paths, pass its install prefix
-as `CMAKE_PREFIX_PATH`. In CLion, add `-DPROTOBUF_TEMPLATES_BUILD_EXAMPLE=ON`
-to the CMake profile options and run `protobuf_templates_example_app`.
+as `CMAKE_PREFIX_PATH`. In CLion, add `-DWIREFLOW_BUILD_EXAMPLE=ON`
+to the CMake profile options and run `wireflow_example_app`.
 Run **All CTest** to see the example's Protobuf and transport cases alongside
 the base library cases when `BUILD_TESTING` is enabled.
 
@@ -144,7 +143,7 @@ your application handler. Python runs the registered Python functions and
 exchanges Protobuf bytes with the C++ application.
 
 ```python
-from protobuf_templates import Codec, callback, send
+from wireflow import Codec, callback, send
 
 codec = Codec()
 
@@ -178,11 +177,11 @@ python examples/protobuf_example/python/example.py
 
 ## Serialization and routing
 
-`protobuf_templates/serialization.hpp` provides `serialize(message)` and
+`wireflow/serialization.hpp` provides `serialize(message)` and
 `deserialize<Message>(bytes)`. The latter returns the parsed message by
 value. Failed serialization or parsing throws `std::runtime_error`.
 
-`protobuf_templates/codec.hpp` provides the directional
+`wireflow/codec.hpp` provides the directional
 `Codec<Input, Output>` customization and `convert<Input, Output>(value)`.
 The default codec constructs `Output` from the input. Specialize each
 direction that needs custom mapping.
@@ -192,20 +191,20 @@ object. `convert` preserves the direct argument's value category. Shared
 pointers lend a const pointee for the call, and a null shared pointer throws
 `std::invalid_argument`.
 
-`protobuf_templates/comms.hpp` assumes the parent's `Comms` message has
+`wireflow/comms.hpp` assumes the parent's `Comms` message has
 `id_from`, `id_to`, and a `bytes innerpayload` field. The parent's
 `CommsEnvelope` can use a `oneof` so the receiving application decides how
 each variant is handled.
 
 ```cpp
-#include <protobuf_templates/comms.hpp>
+#include <wireflow/comms.hpp>
 
 // Uses the parent project's generated types and transport.
-auto comms = protobuf_templates::makeComms<Comms>(from, to, envelope);
+auto comms = wireflow::makeComms<Comms>(from, to, envelope);
 transport.sendComms(comms);
 
 transport.registerCommsCallback(
-    protobuf_templates::makeCommsCallback<CommsEnvelope>(
+    wireflow::makeCommsCallback<CommsEnvelope>(
         [&router](const Comms& incoming, CommsEnvelope envelope) {
             router.dispatch(incoming.id_from(), incoming.id_to(), std::move(envelope));
         }));

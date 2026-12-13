@@ -1,5 +1,0 @@
-@PACKAGE_INIT@
-
-include("${CMAKE_CURRENT_LIST_DIR}/ProtobufTemplatesTargets.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/ProtobufTemplatesSources.cmake")
-check_required_components(ProtobufTemplates)

@@ -1,12 +1,12 @@
-#ifndef CPP_PROTOBUF_TEMPLATES_COMMS_HPP
-#define CPP_PROTOBUF_TEMPLATES_COMMS_HPP
+#ifndef WIREFLOW_COMMS_HPP
+#define WIREFLOW_COMMS_HPP
 
 #include <functional>
 #include <utility>
 
 #include "serialization.hpp"
 
-namespace protobuf_templates {
+namespace wireflow {
 
 // Comms provides id_from, id_to, and a bytes field named innerpayload.
 template <typename Comms, typename From, typename To, typename Envelope>
@@ -33,6 +33,6 @@ auto makeCommsCallback(Handler&& handler) {
     };
 }
 
-} // namespace protobuf_templates
+} // namespace wireflow
 
 #endif

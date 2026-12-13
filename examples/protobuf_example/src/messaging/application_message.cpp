@@ -1,8 +1,8 @@
 #include <example_project/messaging/application_message.hpp>
-#include <protobuf_templates_example/reading.hpp>
+#include <wireflow_example/reading.hpp>
 
-#include <protobuf_templates/codec.hpp>
-#include <protobuf_templates/serialization.hpp>
+#include <wireflow/codec.hpp>
+#include <wireflow/serialization.hpp>
 
 #include <stdexcept>
 
@@ -14,9 +14,9 @@ namespace {
 
 using example_project::diagnostics::health::Status;
 using example_project::telemetry::sensors::Reading;
-using protobuf_templates::convert;
-using protobuf_templates::deserialize;
-using protobuf_templates::serialize;
+using wireflow::convert;
+using wireflow::deserialize;
+using wireflow::serialize;
 using WireApplicationMessage = application_messages::example_project::ApplicationMessage;
 using WireReading = example_project::telemetry::sensors::wire::Reading;
 using WireStatus = example_project::diagnostics::health::wire::Status;
@@ -95,7 +95,7 @@ Payload decode(const std::string& bytes) {
 
 } // namespace example_project::messaging
 
-namespace protobuf_templates_example {
+namespace wireflow_example {
 
 std::string encode(const Reading& reading) {
     return serialize(convert<Reading, WireReading>(reading));
@@ -105,4 +105,4 @@ Reading decode(const std::string& bytes) {
     return convert<WireReading, Reading>(deserialize<WireReading>(bytes));
 }
 
-} // namespace protobuf_templates_example
+} // namespace wireflow_example

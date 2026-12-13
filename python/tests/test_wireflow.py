@@ -4,7 +4,7 @@ import unittest
 from google.protobuf.message import DecodeError
 from google.protobuf.wrappers_pb2 import Int32Value
 
-from protobuf_templates import Codec, callback, deserialize, send, serialize
+from wireflow import Codec, callback, deserialize, send, serialize
 
 
 @dataclass(frozen=True)

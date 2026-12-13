@@ -1,6 +1,6 @@
-#include <protobuf_templates/codec.hpp>
-#include <protobuf_templates/comms.hpp>
-#include <protobuf_templates/serialization.hpp>
+#include <wireflow/codec.hpp>
+#include <wireflow/comms.hpp>
+#include <wireflow/serialization.hpp>
 #include <send.hpp>
 
 #include <gtest/gtest.h>
@@ -68,12 +68,12 @@ public:
 
 namespace {
 
-using protobuf_templates::convert;
-using protobuf_templates::deserialize;
-using protobuf_templates::makeComms;
-using protobuf_templates::makeCommsCallback;
-using protobuf_templates::serialize;
-using protobuf_templates::unpackEnvelope;
+using wireflow::convert;
+using wireflow::deserialize;
+using wireflow::makeComms;
+using wireflow::makeCommsCallback;
+using wireflow::serialize;
+using wireflow::unpackEnvelope;
 
 enum class InputKind { MutableLvalue, ConstLvalue, Rvalue };
 

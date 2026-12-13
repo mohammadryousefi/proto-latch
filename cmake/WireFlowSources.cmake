@@ -3,13 +3,13 @@ include_guard(GLOBAL)
 # Paths are relative to the calling source directory. PROTO_ROOT determines
 # the generated header paths, and IMPORT_DIRS adds search paths for imports.
 # DEPENDS lists imported schema files maintained outside the PROTOS list.
-function(protobuf_templates_add_protos target)
+function(wireflow_add_protos target)
     cmake_parse_arguments(PARSE_ARGV 1 inputs "" "PROTO_ROOT"
         "PROTOS;IMPORT_DIRS;DEPENDS"
     )
     if(inputs_UNPARSED_ARGUMENTS OR inputs_KEYWORDS_MISSING_VALUES OR NOT inputs_PROTOS)
         message(FATAL_ERROR
-            "Expected protobuf_templates_add_protos(target PROTOS files... "
+            "Expected wireflow_add_protos(target PROTOS files... "
             "[PROTO_ROOT directory] [IMPORT_DIRS directories...] [DEPENDS files...])"
         )
     endif()
@@ -37,7 +37,7 @@ function(protobuf_templates_add_protos target)
         list(APPEND import_options "--proto_path=${import_dir}")
     endforeach()
 
-    set(generated_dir "${CMAKE_CURRENT_BINARY_DIR}/protobuf_templates/${target}")
+    set(generated_dir "${CMAKE_CURRENT_BINARY_DIR}/wireflow/${target}")
     set(proto_files)
     set(generated_sources)
     foreach(proto IN LISTS inputs_PROTOS)
@@ -71,19 +71,19 @@ function(protobuf_templates_add_protos target)
 
     target_sources("${target}" PRIVATE ${generated_sources})
     target_include_directories("${target}" PRIVATE "${generated_dir}")
-    target_link_libraries("${target}" PRIVATE ProtobufTemplates::ProtobufTemplates protobuf::libprotobuf)
+    target_link_libraries("${target}" PRIVATE WireFlow::WireFlow protobuf::libprotobuf)
 endfunction()
 
 # Compile the parent's codec specialization source files into its target.
-function(protobuf_templates_add_codecs target)
+function(wireflow_add_codecs target)
     cmake_parse_arguments(PARSE_ARGV 1 inputs "" "" "SOURCES")
     if(inputs_UNPARSED_ARGUMENTS OR inputs_KEYWORDS_MISSING_VALUES OR NOT inputs_SOURCES)
-        message(FATAL_ERROR "Expected protobuf_templates_add_codecs(target SOURCES files...)")
+        message(FATAL_ERROR "Expected wireflow_add_codecs(target SOURCES files...)")
     endif()
     if(NOT TARGET "${target}")
         message(FATAL_ERROR "Create the target '${target}' before adding codec sources")
     endif()
 
     target_sources("${target}" PRIVATE ${inputs_SOURCES})
-    target_link_libraries("${target}" PRIVATE ProtobufTemplates::ProtobufTemplates)
+    target_link_libraries("${target}" PRIVATE WireFlow::WireFlow)
 endfunction()

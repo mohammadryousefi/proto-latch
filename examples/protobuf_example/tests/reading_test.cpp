@@ -1,5 +1,5 @@
 #include <gtest/gtest.h>
-#include <protobuf_templates_example/reading.hpp>
+#include <wireflow_example/reading.hpp>
 
 #include <stdexcept>
 #include <string>
@@ -8,9 +8,9 @@
 
 namespace {
 
-using protobuf_templates_example::decode;
-using protobuf_templates_example::encode;
-using protobuf_templates_example::Reading;
+using wireflow_example::decode;
+using wireflow_example::encode;
+using wireflow_example::Reading;
 using WireReading = example_project::telemetry::sensors::wire::Reading;
 
 TEST(ProtobufReading, RoundTripPreservesFields) {

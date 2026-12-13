@@ -1,12 +1,12 @@
-#ifndef CPP_PROTOBUF_TEMPLATES_SERIALIZATION_HPP
-#define CPP_PROTOBUF_TEMPLATES_SERIALIZATION_HPP
+#ifndef WIREFLOW_SERIALIZATION_HPP
+#define WIREFLOW_SERIALIZATION_HPP
 
 #include <stdexcept>
 #include <string>
 
 #include "codec.hpp"
 
-namespace protobuf_templates {
+namespace wireflow {
 
 template <typename Value>
 std::string serialize(const Value& value) {
@@ -27,6 +27,6 @@ Message deserialize(const std::string& bytes) {
     return message;
 }
 
-} // namespace protobuf_templates
+} // namespace wireflow
 
 #endif

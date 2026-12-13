@@ -1,12 +1,12 @@
-#ifndef CPP_PROTOBUF_TEMPLATES_CODEC_HPP
-#define CPP_PROTOBUF_TEMPLATES_CODEC_HPP
+#ifndef WIREFLOW_CODEC_HPP
+#define WIREFLOW_CODEC_HPP
 
 #include <memory>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
 
-namespace protobuf_templates::detail {
+namespace wireflow::detail {
 
 template <typename T>
 struct IsSharedPointer : std::false_type {};
@@ -26,7 +26,7 @@ decltype(auto) inputValue(Value&& value) {
     }
 }
 
-} // namespace protobuf_templates::detail
+} // namespace wireflow::detail
 
 // Specialize Codec for domain conversions that require field mapping.
 template <typename Input, typename Output>
@@ -48,11 +48,11 @@ public:
 
     template <typename Pointee>
     static Output process(const std::shared_ptr<Pointee>& input) {
-        return process(protobuf_templates::detail::inputValue(input));
+        return process(wireflow::detail::inputValue(input));
     }
 };
 
-namespace protobuf_templates {
+namespace wireflow {
 
 using ::Codec;
 
@@ -63,6 +63,6 @@ Output convert(Value&& value) {
     return Codec<Input, Output>::process(detail::inputValue(std::forward<Value>(value)));
 }
 
-} // namespace protobuf_templates
+} // namespace wireflow
 
 #endif
