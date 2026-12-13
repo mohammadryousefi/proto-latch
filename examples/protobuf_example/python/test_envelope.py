@@ -5,7 +5,7 @@ from application_messages.example_project.application_message_pb2 import Applica
 from example_project.diagnostics.health.status_pb2 import Status as WireStatus
 from example_project.telemetry.sensors.reading_pb2 import Reading as WireReading
 from google.protobuf import descriptor_pb2, descriptor_pool, message, reflection
-from wireflow import Codec
+from protolatch import Codec
 
 
 @dataclass(frozen=True)
@@ -24,8 +24,8 @@ def decode_reading(wire):
 def alternate_envelope_type():
     reading = WireReading.DESCRIPTOR
     schema = descriptor_pb2.FileDescriptorProto(
-        name="wireflow_tests/alternate_envelope.proto",
-        package="wireflow_tests",
+        name="protolatch_tests/alternate_envelope.proto",
+        package="protolatch_tests",
         syntax="proto3",
         dependency=[reading.file.name],
     )

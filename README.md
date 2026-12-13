@@ -1,6 +1,6 @@
-# WireFlow
+# ProtoLatch
 
-WireFlow maps application objects to Protobuf messages and back in C++ and
+ProtoLatch maps application objects to Protobuf messages and back in C++ and
 Python. It provides a header-only C++17 library and a native Python companion.
 The application supplies the schemas and codec mappings. It uses Protobuf to
 serialize and parse messages and owns routing and delivery.
@@ -16,7 +16,7 @@ serialize and parse messages and owns routing and delivery.
 ## CMake
 
 The CMake build requires CMake 3.16 or newer and a C++17 compiler. The
-top-level build includes `wireflow_check`, a small executable that exercises
+top-level build includes `protolatch_check`, a small executable that exercises
 the default `Codec`. Build it and install the header-only package with these
 commands.
 
@@ -31,27 +31,27 @@ CMake's default search paths. The parent can then find the package or bring the
 source tree in with `add_subdirectory`.
 
 ```cmake
-find_package(WireFlow CONFIG REQUIRED)
-# For a source checkout, use add_subdirectory(path/to/WireFlow)
+find_package(ProtoLatch CONFIG REQUIRED)
+# For a source checkout, use add_subdirectory(path/to/ProtoLatch)
 
 add_executable(my_app main.cpp)
-target_link_libraries(my_app PRIVATE WireFlow::WireFlow)
+target_link_libraries(my_app PRIVATE ProtoLatch::ProtoLatch)
 
-wireflow_add_protobuf(my_app
+protolatch_add_protobuf(my_app
     PROTO_ROOT proto
     PROTOS proto/sensors/reading.proto proto/application_message.proto
 )
-wireflow_add_codecs(my_app SOURCES src/payload_codecs.cpp)
+protolatch_add_codecs(my_app SOURCES src/payload_codecs.cpp)
 ```
 
-- `wireflow_add_protobuf` discovers Protobuf C++ and `protoc`, generates
+- `protolatch_add_protobuf` discovers Protobuf C++ and `protoc`, generates
   and compiles C++ code in the parent's build tree, and links the Protobuf
   runtime into the target. With `PROTO_ROOT proto`, include generated headers
   as `"sensors/reading.pb.h"`. The default root is the calling source directory.
   Use `IMPORT_DIRS` for extra schema search paths and `DEPENDS` to track
   imported schema files outside the call's `PROTOS` list. If an imported schema
   needs generated C++ code, add it to `PROTOS` in a call using its schema root.
-- `wireflow_add_codecs` compiles the parent's specialization source
+- `protolatch_add_codecs` compiles the parent's specialization source
   files. Include the header declaring each explicit `Codec<Input, Output>`
   specialization before calling it. Put its `process` definitions in the
   attached source file.
@@ -61,8 +61,8 @@ wireflow_add_codecs(my_app SOURCES src/payload_codecs.cpp)
 
 ## C++ codecs
 
-Include `<wireflow/codec.hpp>` to use `Codec<Input, Output>` and
-`wireflow::convert<Input, Output>(value)`. The default codec constructs `Output`
+Include `<protolatch/codec.hpp>` to use `Codec<Input, Output>` and
+`protolatch::convert<Input, Output>(value)`. The default codec constructs `Output`
 from the input. Define a specialization for each direction that needs custom
 field mapping.
 
@@ -70,8 +70,8 @@ For an application with both envelope codecs defined, the conversion calls
 look like this.
 
 ```cpp
-auto message = wireflow::convert<Payload, ApplicationMessage>(payload);
-auto decoded = wireflow::convert<ApplicationMessage, Payload>(message);
+auto message = protolatch::convert<Payload, ApplicationMessage>(payload);
+auto decoded = protolatch::convert<ApplicationMessage, Payload>(message);
 ```
 
 `convert` preserves the value category of a direct argument. Shared pointers
@@ -79,18 +79,18 @@ lend a const pointee for the call. A null shared pointer throws
 `std::invalid_argument`.
 
 For a generated Protobuf `oneof` envelope, include
-`<wireflow/envelope_codec.hpp>` and bind the domain type to a field once.
+`<protolatch/envelope_codec.hpp>` and bind the domain type to a field once.
 Declare the binding at namespace scope before using it.
 
 ```cpp
-#include <wireflow/envelope_codec.hpp>
+#include <protolatch/envelope_codec.hpp>
 
 template <>
-struct wireflow::EnvelopeBinding<Reading, ApplicationMessage>
-    : wireflow::EnvelopeField<WireReading, ApplicationMessage::kReadingFieldNumber> {};
+struct protolatch::EnvelopeBinding<Reading, ApplicationMessage>
+    : protolatch::EnvelopeField<WireReading, ApplicationMessage::kReadingFieldNumber> {};
 
-auto envelope = wireflow::convert<Reading, ApplicationMessage>(Reading{731, -28});
-auto reading = wireflow::convert<ApplicationMessage, Reading>(envelope);
+auto envelope = protolatch::convert<Reading, ApplicationMessage>(Reading{731, -28});
+auto reading = protolatch::convert<ApplicationMessage, Reading>(envelope);
 ```
 
 The binding delegates to `Codec<Reading, WireReading>` and
@@ -155,14 +155,14 @@ over an in-memory transport and dispatches the converted objects to a handler.
 The example requires the Protobuf C++ runtime and a matching `protoc`.
 
 ```sh
-cmake -S . -B build-example -DCMAKE_BUILD_TYPE=Release -DWIREFLOW_BUILD_EXAMPLE=ON
+cmake -S . -B build-example -DCMAKE_BUILD_TYPE=Release -DPROTOLATCH_BUILD_EXAMPLE=ON
 cmake --build build-example --config Release
 cmake -E chdir build-example ctest -C Release --output-on-failure
 ```
 
 If Protobuf is installed outside CMake's search paths, pass its install prefix
 as `CMAKE_PREFIX_PATH`. See the [C++ guide](docs/cpp.md#run-the-bundled-demo)
-for the location of `wireflow_example_app`. CTest runs the example and base
+for the location of `protolatch_example_app`. CTest runs the example and base
 library cases when `BUILD_TESTING` is enabled.
 
 The [cross-language test](docs/python.md#test-a-c-and-python-round-trip)
@@ -171,9 +171,8 @@ CTest or `unittest`.
 
 ## Python companion
 
-The companion targets Python 3.7 or newer. Its distribution name is
-`wireflow-protobuf`, and its import package is `wireflow`. Install from the
-repository root.
+The `protolatch` Python package requires Python 3.7 or newer. Install from
+the repository root.
 
 ```sh
 python -m pip install ./python
@@ -185,7 +184,7 @@ Each `Codec` instance holds directional mappings for one application. Use
 envelope field in the same registration.
 
 ```python
-from wireflow import Codec
+from protolatch import Codec
 
 codec = Codec()
 

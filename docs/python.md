@@ -1,14 +1,13 @@
 # Python guide
 
-WireFlow exposes a `Codec` registry for converting between application types
+ProtoLatch exposes a `Codec` registry for converting between application types
 and generated Protobuf messages. Keep a registry in your project and register
 your mappings there. Other modules can import that instance and call `convert`
 with the destination class they need.
 
 ## Install
 
-Use Python 3.7 or newer. The distribution is `wireflow-protobuf`, and the
-Python import is `wireflow`. From the repository root, install the package and
+Use Python 3.7 or newer. From the repository root, install `protolatch` and
 run its registry tests.
 
 ```sh
@@ -34,7 +33,7 @@ from application_messages.example_project.application_message_pb2 import (
     ApplicationMessage,
 )
 from example_project.telemetry.sensors.reading_pb2 import Reading as WireReading
-from wireflow import Codec
+from protolatch import Codec
 
 
 @dataclass
@@ -90,7 +89,7 @@ sets or checks the `reading` field.
 ## Conversion behavior
 
 `convert(value, Target)` looks up the exact pair `(type(value), Target)`. If
-you registered that pair, WireFlow calls its converter. An unregistered
+you registered that pair, ProtoLatch calls its converter. An unregistered
 conversion to the object's own class returns that object. Other missing pairs
 raise `TypeError`. Subclasses use their own type pairs.
 
@@ -164,22 +163,22 @@ Use `-DPython3_EXECUTABLE=/path/to/python` to select an interpreter explicitly.
 Build the test and run it through CTest from the repository root.
 
 ```sh
-cmake -S . -B build-example -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DWIREFLOW_BUILD_EXAMPLE=ON -DWIREFLOW_BUILD_CROSS_LANGUAGE_TEST=ON
+cmake -S . -B build-example -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DPROTOLATCH_BUILD_EXAMPLE=ON -DPROTOLATCH_BUILD_CROSS_LANGUAGE_TEST=ON
 cmake --build build-example --config Release
 cmake -E chdir build-example ctest -C Release -R ProtobufInterop --output-on-failure
 ```
 
 The build also generates the Python modules under
 `build-example/examples/protobuf_example/python-protos`. To run the same
-test directly with `unittest`, point `WIREFLOW_CPP_EXCHANGE` to the built
-`wireflow_example_wire_exchange` executable. With a multi-config generator,
+test directly with `unittest`, point `PROTOLATCH_CPP_EXCHANGE` to the built
+`protolatch_example_wire_exchange` executable. With a multi-config generator,
 the executable is in the `Release` subdirectory.
 
 ### PowerShell
 
 ```powershell
 $example = 'build-example/examples/protobuf_example'
-$env:WIREFLOW_CPP_EXCHANGE = (Resolve-Path "$example/wireflow_example_wire_exchange.exe").Path
+$env:PROTOLATCH_CPP_EXCHANGE = (Resolve-Path "$example/protolatch_example_wire_exchange.exe").Path
 $env:PYTHONPATH = "$example/python-protos;python/src"
 python -m unittest discover -s examples/protobuf_example/python -p test_wire_exchange.py -v
 ```
@@ -188,9 +187,9 @@ python -m unittest discover -s examples/protobuf_example/python -p test_wire_exc
 
 ```sh
 example=build-example/examples/protobuf_example
-WIREFLOW_CPP_EXCHANGE="$example/wireflow_example_wire_exchange" \
+PROTOLATCH_CPP_EXCHANGE="$example/protolatch_example_wire_exchange" \
 PYTHONPATH="$example/python-protos:python/src" \
 python -m unittest discover -s examples/protobuf_example/python -p test_wire_exchange.py -v
 ```
 
-Direct test discovery skips the round trip if `WIREFLOW_CPP_EXCHANGE` is unset.
+Direct test discovery skips the round trip if `PROTOLATCH_CPP_EXCHANGE` is unset.

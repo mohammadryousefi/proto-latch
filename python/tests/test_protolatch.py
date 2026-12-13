@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 import unittest
 
-from wireflow import Codec
+from protolatch import Codec
 
 
 @dataclass(frozen=True)

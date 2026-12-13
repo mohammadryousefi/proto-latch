@@ -1,5 +1,5 @@
 #include <gtest/gtest.h>
-#include <wireflow/envelope_codec.hpp>
+#include <protolatch/envelope_codec.hpp>
 
 #include <stdexcept>
 
@@ -46,30 +46,30 @@ public:
 };
 
 template <>
-struct wireflow::EnvelopeBinding<TestReading, ApplicationMessage>
-    : wireflow::EnvelopeField<WireReading, ApplicationMessage::kReadingFieldNumber> {};
+struct protolatch::EnvelopeBinding<TestReading, ApplicationMessage>
+    : protolatch::EnvelopeField<WireReading, ApplicationMessage::kReadingFieldNumber> {};
 
 template <>
-struct wireflow::EnvelopeBinding<TestReading, WireStatus>
-    : wireflow::EnvelopeField<WireReading, WireStatus::kHealthyFieldNumber> {};
+struct protolatch::EnvelopeBinding<TestReading, WireStatus>
+    : protolatch::EnvelopeField<WireReading, WireStatus::kHealthyFieldNumber> {};
 
 template <>
-struct wireflow::EnvelopeBinding<MismatchedReading, ApplicationMessage>
-    : wireflow::EnvelopeField<WireReading, ApplicationMessage::kStatusFieldNumber> {};
+struct protolatch::EnvelopeBinding<MismatchedReading, ApplicationMessage>
+    : protolatch::EnvelopeField<WireReading, ApplicationMessage::kStatusFieldNumber> {};
 
 namespace {
 
 TEST(EnvelopeCodec, ConvertsBothDirectionsUsingPayloadCodecs) {
-    const auto envelope = wireflow::convert<TestReading, ApplicationMessage>(TestReading{17});
+    const auto envelope = protolatch::convert<TestReading, ApplicationMessage>(TestReading{17});
 
     ASSERT_EQ(envelope.payload_case(), ApplicationMessage::kReading);
     EXPECT_EQ(envelope.reading().value(), 18);
-    const auto reading = wireflow::convert<ApplicationMessage, TestReading>(envelope);
+    const auto reading = protolatch::convert<ApplicationMessage, TestReading>(envelope);
     EXPECT_EQ(reading.value, 17);
 }
 
 TEST(EnvelopeCodec, SelectsOneofFieldForDefaultValuedPayload) {
-    const auto envelope = wireflow::convert<TestReading, ApplicationMessage>(TestReading{-1});
+    const auto envelope = protolatch::convert<TestReading, ApplicationMessage>(TestReading{-1});
 
     ASSERT_EQ(envelope.payload_case(), ApplicationMessage::kReading);
     EXPECT_EQ(envelope.reading().value(), 0);
@@ -78,21 +78,21 @@ TEST(EnvelopeCodec, SelectsOneofFieldForDefaultValuedPayload) {
 
 TEST(EnvelopeCodec, RejectsUnsetOrDifferentPayload) {
     ApplicationMessage envelope;
-    EXPECT_THROW((wireflow::convert<ApplicationMessage, TestReading>(envelope)),
+    EXPECT_THROW((protolatch::convert<ApplicationMessage, TestReading>(envelope)),
                  std::invalid_argument);
 
     envelope.mutable_status()->set_healthy(true);
-    EXPECT_THROW((wireflow::convert<ApplicationMessage, TestReading>(envelope)),
+    EXPECT_THROW((protolatch::convert<ApplicationMessage, TestReading>(envelope)),
                  std::invalid_argument);
 }
 
 TEST(EnvelopeCodec, RejectsFieldOutsideOneof) {
-    EXPECT_THROW((wireflow::convert<TestReading, WireStatus>(TestReading{17})),
+    EXPECT_THROW((protolatch::convert<TestReading, WireStatus>(TestReading{17})),
                  std::invalid_argument);
 }
 
 TEST(EnvelopeCodec, RejectsOneofFieldWithMismatchedMessageType) {
-    EXPECT_THROW((wireflow::convert<MismatchedReading, ApplicationMessage>(MismatchedReading{})),
+    EXPECT_THROW((protolatch::convert<MismatchedReading, ApplicationMessage>(MismatchedReading{})),
                  std::invalid_argument);
 }
 

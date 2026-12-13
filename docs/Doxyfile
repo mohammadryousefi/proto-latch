@@ -1,9 +1,9 @@
-PROJECT_NAME           = WireFlow
+PROJECT_NAME           = ProtoLatch
 PROJECT_NUMBER         = 0.1.1
 OUTPUT_DIRECTORY       = build-docs/cpp
-INPUT                  = include/wireflow docs/cmake-api.md
+INPUT                  = include/protolatch docs/cmake-api.md
 FILE_PATTERNS          = *.hpp *.md
-EXCLUDE_SYMBOLS        = wireflow::detail wireflow::detail::*
+EXCLUDE_SYMBOLS        = protolatch::detail protolatch::detail::*
 GENERATE_HTML          = YES
 GENERATE_LATEX         = NO
 GENERATE_TREEVIEW      = YES

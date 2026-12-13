@@ -3,15 +3,15 @@
  * @brief Directional codecs for application and wire values.
  */
 
-#ifndef WIREFLOW_CODEC_HPP
-#define WIREFLOW_CODEC_HPP
+#ifndef PROTOLATCH_CODEC_HPP
+#define PROTOLATCH_CODEC_HPP
 
 #include <memory>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
 
-namespace wireflow::detail {
+namespace protolatch::detail {
 
 template <typename T>
 struct IsSharedPointer : std::false_type {};
@@ -34,7 +34,7 @@ decltype(auto) inputValue(Value&& value) {
 template <typename Input, typename Output, typename Enable = void>
 struct DefaultCodec : std::false_type {};
 
-} // namespace wireflow::detail
+} // namespace protolatch::detail
 
 /**
  * @brief Convert values for a source and destination type pair.
@@ -50,7 +50,7 @@ struct DefaultCodec : std::false_type {};
 template <typename Input, typename Output>
 class Codec {
     using Value = std::remove_cv_t<std::remove_reference_t<Input>>;
-    using Default = wireflow::detail::DefaultCodec<Input, Output>;
+    using Default = protolatch::detail::DefaultCodec<Input, Output>;
 
     template <typename Argument>
     static Output processDefault(Argument&& input) {
@@ -86,12 +86,12 @@ public:
      */
     template <typename Pointee>
     static Output process(const std::shared_ptr<Pointee>& input) {
-        return process(wireflow::detail::inputValue(input));
+        return process(protolatch::detail::inputValue(input));
     }
 };
 
 /// Public codec and envelope conversion APIs.
-namespace wireflow {
+namespace protolatch {
 
 using ::Codec;
 
@@ -114,6 +114,6 @@ Output convert(Value&& value) {
     return Codec<Input, Output>::process(detail::inputValue(std::forward<Value>(value)));
 }
 
-} // namespace wireflow
+} // namespace protolatch
 
 #endif

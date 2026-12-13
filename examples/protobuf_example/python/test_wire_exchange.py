@@ -15,9 +15,9 @@ class WireExchangeTests(unittest.TestCase):
         return result.stdout
 
     def test_cpp_python_round_trip(self):
-        executable_path = os.environ.get("WIREFLOW_CPP_EXCHANGE")
+        executable_path = os.environ.get("PROTOLATCH_CPP_EXCHANGE")
         if not executable_path:
-            self.skipTest("Set WIREFLOW_CPP_EXCHANGE to the C++ wire exchange executable")
+            self.skipTest("Set PROTOLATCH_CPP_EXCHANGE to the C++ wire exchange executable")
         executable = Path(executable_path).resolve()
 
         from example import ApplicationMessage, Reading, codec

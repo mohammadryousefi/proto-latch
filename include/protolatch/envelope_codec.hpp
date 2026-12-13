@@ -3,8 +3,8 @@
  * @brief Bind application objects to generated Protobuf oneof fields.
  */
 
-#ifndef WIREFLOW_ENVELOPE_CODEC_HPP
-#define WIREFLOW_ENVELOPE_CODEC_HPP
+#ifndef PROTOLATCH_ENVELOPE_CODEC_HPP
+#define PROTOLATCH_ENVELOPE_CODEC_HPP
 
 #include <stdexcept>
 #include <string>
@@ -16,7 +16,7 @@
 
 #include "codec.hpp"
 
-namespace wireflow {
+namespace protolatch {
 
 /**
  * @brief Name the payload type and field number for an envelope binding.
@@ -130,6 +130,6 @@ struct DefaultCodec<Input, Output,
 };
 
 } // namespace detail
-} // namespace wireflow
+} // namespace protolatch
 
 #endif

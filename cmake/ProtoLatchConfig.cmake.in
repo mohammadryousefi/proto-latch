@@ -1,0 +1,5 @@
+@PACKAGE_INIT@
+
+include("${CMAKE_CURRENT_LIST_DIR}/ProtoLatchTargets.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/ProtoLatchSources.cmake")
+check_required_components(ProtoLatch)

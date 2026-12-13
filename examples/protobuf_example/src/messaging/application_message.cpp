@@ -1,7 +1,7 @@
 #include <example_project/messaging/application_message.hpp>
-#include <wireflow_example/reading.hpp>
+#include <protolatch_example/reading.hpp>
 
-#include <wireflow/envelope_codec.hpp>
+#include <protolatch/envelope_codec.hpp>
 
 #include <stdexcept>
 #include <type_traits>
@@ -15,7 +15,7 @@ namespace {
 using example_project::diagnostics::health::Status;
 using example_project::messaging::Payload;
 using example_project::telemetry::sensors::Reading;
-using wireflow::convert;
+using protolatch::convert;
 using WireApplicationMessage = application_messages::example_project::ApplicationMessage;
 using WireReading = example_project::telemetry::sensors::wire::Reading;
 using WireStatus = example_project::diagnostics::health::wire::Status;
@@ -60,12 +60,12 @@ public:
 };
 
 template <>
-struct wireflow::EnvelopeBinding<Reading, WireApplicationMessage>
-    : wireflow::EnvelopeField<WireReading, WireApplicationMessage::kReadingFieldNumber> {};
+struct protolatch::EnvelopeBinding<Reading, WireApplicationMessage>
+    : protolatch::EnvelopeField<WireReading, WireApplicationMessage::kReadingFieldNumber> {};
 
 template <>
-struct wireflow::EnvelopeBinding<Status, WireApplicationMessage>
-    : wireflow::EnvelopeField<WireStatus, WireApplicationMessage::kStatusFieldNumber> {};
+struct protolatch::EnvelopeBinding<Status, WireApplicationMessage>
+    : protolatch::EnvelopeField<WireStatus, WireApplicationMessage::kStatusFieldNumber> {};
 
 namespace {
 
@@ -128,7 +128,7 @@ Payload decode(const std::string& bytes) {
 
 } // namespace example_project::messaging
 
-namespace wireflow_example {
+namespace protolatch_example {
 
 std::string encode(const Reading& reading) {
     return serializeMessage(convert<Reading, WireReading>(reading));
@@ -138,4 +138,4 @@ Reading decode(const std::string& bytes) {
     return convert<WireReading, Reading>(parseMessage<WireReading>(bytes));
 }
 
-} // namespace wireflow_example
+} // namespace protolatch_example

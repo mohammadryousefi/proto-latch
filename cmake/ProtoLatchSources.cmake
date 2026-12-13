@@ -3,13 +3,13 @@ include_guard(GLOBAL)
 # Generate C++ Protobuf sources for an existing target. PROTOS, PROTO_ROOT,
 # and IMPORT_DIRS resolve relative to the calling source directory. Generated
 # paths follow PROTO_ROOT, and DEPENDS tracks additional imported schemas.
-function(wireflow_add_protobuf target)
+function(protolatch_add_protobuf target)
     cmake_parse_arguments(PARSE_ARGV 1 inputs "" "PROTO_ROOT"
         "PROTOS;IMPORT_DIRS;DEPENDS"
     )
     if(inputs_UNPARSED_ARGUMENTS OR inputs_KEYWORDS_MISSING_VALUES OR NOT inputs_PROTOS)
         message(FATAL_ERROR
-            "Expected wireflow_add_protobuf(target PROTOS files... "
+            "Expected protolatch_add_protobuf(target PROTOS files... "
             "[PROTO_ROOT directory] [IMPORT_DIRS directories...] [DEPENDS files...])"
         )
     endif()
@@ -41,7 +41,7 @@ function(wireflow_add_protobuf target)
         list(APPEND import_options "--proto_path=${import_dir}")
     endforeach()
 
-    set(generated_dir "${CMAKE_CURRENT_BINARY_DIR}/wireflow/${target}")
+    set(generated_dir "${CMAKE_CURRENT_BINARY_DIR}/protolatch/${target}")
     set(proto_files)
     set(generated_sources)
     foreach(proto IN LISTS inputs_PROTOS)
@@ -76,19 +76,19 @@ function(wireflow_add_protobuf target)
 
     target_sources("${target}" PRIVATE ${generated_sources})
     target_include_directories("${target}" PRIVATE "${generated_dir}")
-    target_link_libraries("${target}" PRIVATE WireFlow::WireFlow protobuf::libprotobuf)
+    target_link_libraries("${target}" PRIVATE ProtoLatch::ProtoLatch protobuf::libprotobuf)
 endfunction()
 
 # Add the application's codec specialization source files to an existing target.
-function(wireflow_add_codecs target)
+function(protolatch_add_codecs target)
     cmake_parse_arguments(PARSE_ARGV 1 inputs "" "" "SOURCES")
     if(inputs_UNPARSED_ARGUMENTS OR inputs_KEYWORDS_MISSING_VALUES OR NOT inputs_SOURCES)
-        message(FATAL_ERROR "Expected wireflow_add_codecs(target SOURCES files...)")
+        message(FATAL_ERROR "Expected protolatch_add_codecs(target SOURCES files...)")
     endif()
     if(NOT TARGET "${target}")
         message(FATAL_ERROR "Create the target '${target}' before adding codec sources")
     endif()
 
     target_sources("${target}" PRIVATE ${inputs_SOURCES})
-    target_link_libraries("${target}" PRIVATE WireFlow::WireFlow)
+    target_link_libraries("${target}" PRIVATE ProtoLatch::ProtoLatch)
 endfunction()

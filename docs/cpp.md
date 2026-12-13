@@ -1,34 +1,34 @@
-# WireFlow C++ guide
+# ProtoLatch C++ guide
 
-WireFlow converts application objects to and from generated message objects.
+ProtoLatch converts application objects to and from generated message objects.
 Your application supplies the schemas and decides how to serialize, parse, and
 deliver the messages.
 
-## Add WireFlow to your project
+## Add ProtoLatch to your project
 
 The core header requires C++17. The CMake package and build helpers require
 CMake 3.16 or newer. For an installed copy, add its prefix to
 `CMAKE_PREFIX_PATH` and use the exported target.
 
 ```cmake
-find_package(WireFlow 0.1 CONFIG REQUIRED)
-target_link_libraries(my_app PRIVATE WireFlow::WireFlow)
+find_package(ProtoLatch 0.1 CONFIG REQUIRED)
+target_link_libraries(my_app PRIVATE ProtoLatch::ProtoLatch)
 ```
 
 To build from a checkout inside your project, use
-`add_subdirectory(external/WireFlow)` in place of `find_package`. Both setups
-provide `WireFlow::WireFlow` and the build helpers below.
+`add_subdirectory(external/ProtoLatch)` in place of `find_package`. Both setups
+provide `ProtoLatch::ProtoLatch` and the build helpers below.
 
 ## Convert a value
 
-Include `<wireflow/codec.hpp>`. `wireflow::convert<Input, Output>(value)` selects
+Include `<protolatch/codec.hpp>`. `protolatch::convert<Input, Output>(value)` selects
 `Codec<Input, Output>`. The default codec constructs `Output` from the supplied
 value, so ordinary C++ types work with the core header alone.
 
 ```cpp
-#include <wireflow/codec.hpp>
+#include <protolatch/codec.hpp>
 
-const auto number = wireflow::convert<int, long>(42);
+const auto number = protolatch::convert<int, long>(42);
 ```
 
 Conversion preserves the value category of a direct argument. Passing a
@@ -56,24 +56,24 @@ message ApplicationMessage {
 }
 ```
 
-Create your executable or library target before calling `wireflow_add_protobuf`.
-For a project that uses an installed WireFlow package, put this in its
+Create your executable or library target before calling `protolatch_add_protobuf`.
+For a project that uses an installed ProtoLatch package, put this in its
 `CMakeLists.txt`.
 
 ```cmake
 cmake_minimum_required(VERSION 3.16)
 project(ReadingApp LANGUAGES CXX)
 
-find_package(WireFlow 0.1 CONFIG REQUIRED)
+find_package(ProtoLatch 0.1 CONFIG REQUIRED)
 add_executable(my_app main.cpp)
-wireflow_add_protobuf(my_app PROTO_ROOT proto PROTOS proto/readings.proto)
+protolatch_add_protobuf(my_app PROTO_ROOT proto PROTOS proto/readings.proto)
 ```
 
 The helper runs `protoc`, adds the generated C++ sources and include directory
-to `my_app`, and links WireFlow and `protobuf::libprotobuf`. It requires
+to `my_app`, and links ProtoLatch and `protobuf::libprotobuf`. It requires
 `protobuf::protoc` and a matching C++ runtime. Add your Protobuf install prefix
 to `CMAKE_PREFIX_PATH` if CMake needs help finding it. The generated files sit
-under `wireflow/<target>` in the calling build directory and preserve the path
+under `protolatch/<target>` in the calling build directory and preserve the path
 relative to `PROTO_ROOT`. Here the include is `"readings.pb.h"`.
 
 Paths in the helper are relative to the calling source directory.
@@ -88,7 +88,7 @@ payload direction and use a single `EnvelopeBinding` to reuse both with the
 generated envelope.
 
 ```cpp
-#include <wireflow/envelope_codec.hpp>
+#include <protolatch/envelope_codec.hpp>
 #include "readings.pb.h"
 
 #include <cstdint>
@@ -120,11 +120,11 @@ struct Codec<WireReading, Reading> {
 };
 
 template <>
-struct wireflow::EnvelopeBinding<Reading, ApplicationMessage>
-    : wireflow::EnvelopeField<WireReading, ApplicationMessage::kReadingFieldNumber> {};
+struct protolatch::EnvelopeBinding<Reading, ApplicationMessage>
+    : protolatch::EnvelopeField<WireReading, ApplicationMessage::kReadingFieldNumber> {};
 
 int main() {
-    const auto envelope = wireflow::convert<Reading, ApplicationMessage>(Reading{731, -28});
+    const auto envelope = protolatch::convert<Reading, ApplicationMessage>(Reading{731, -28});
 
     std::string packet;
     if (!envelope.SerializeToString(&packet)) {
@@ -136,7 +136,7 @@ int main() {
         return 1;
     }
 
-    const auto reading = wireflow::convert<ApplicationMessage, Reading>(incoming);
+    const auto reading = protolatch::convert<ApplicationMessage, Reading>(incoming);
     return reading.sensorId == 731 && reading.value == -28 ? 0 : 1;
 }
 ```
@@ -144,8 +144,8 @@ int main() {
 Declare specializations at namespace scope before their first use. When codec
 definitions live in separate source files, put the specialization declarations
 in a header and attach the implementations with
-`wireflow_add_codecs(my_app SOURCES src/reading_codec.cpp)`. This helper adds
-the supplied files to the existing target and links `WireFlow::WireFlow`.
+`protolatch_add_codecs(my_app SOURCES src/reading_codec.cpp)`. This helper adds
+the supplied files to the existing target and links `ProtoLatch::ProtoLatch`.
 
 The envelope helper uses full Protobuf descriptors and reflection. Its field
 must be a message member of a `oneof` with the specified wire type. An invalid
@@ -156,16 +156,16 @@ calling `convert`.
 
 ## Run the bundled demo
 
-From the WireFlow repository root, configure the example and build it with a
+From the ProtoLatch repository root, configure the example and build it with a
 Protobuf installation available to CMake.
 
 ```sh
-cmake -S . -B build-example -DCMAKE_BUILD_TYPE=Release -DWIREFLOW_BUILD_EXAMPLE=ON
+cmake -S . -B build-example -DCMAKE_BUILD_TYPE=Release -DPROTOLATCH_BUILD_EXAMPLE=ON
 cmake --build build-example --config Release
 cmake -E chdir build-example ctest -C Release --output-on-failure
 ```
 
-Run `wireflow_example_app` from `build-example/examples/protobuf_example`.
+Run `protolatch_example_app` from `build-example/examples/protobuf_example`.
 A multi-config generator places it in the `Release` subdirectory. The
 application serializes `Reading` and `Status` envelopes, delivers them through
 an in-memory channel, and dispatches the converted objects to its receiver.

@@ -1,18 +1,18 @@
 # CMake and Protobuf generation API
 
-WireFlow provides these helpers with CMake 3.16 or newer. Load WireFlow with
-`find_package(WireFlow CONFIG REQUIRED)` or `add_subdirectory` to make both
-helpers and `WireFlow::WireFlow` available. Create the executable or library
+ProtoLatch provides these helpers with CMake 3.16 or newer. Load ProtoLatch with
+`find_package(ProtoLatch CONFIG REQUIRED)` or `add_subdirectory` to make both
+helpers and `ProtoLatch::ProtoLatch` available. Create the executable or library
 target before calling either helper. CMake must be able to add private
 sources and link dependencies to that target.
 
-## `wireflow_add_protobuf`
+## `protolatch_add_protobuf`
 
 Call the helper from the `CMakeLists.txt` that defines the target so the
 generated sources and build rules share its directory scope.
 
 ```cmake
-wireflow_add_protobuf(target
+protolatch_add_protobuf(target
     PROTOS files...
     [PROTO_ROOT directory]
     [IMPORT_DIRS directories...]
@@ -41,13 +41,13 @@ to the Protobuf install prefix when needed. Use a `protoc` that can run on
 the build host and is compatible with the linked runtime.
 
 During the build, one `protoc` command per call generates `.pb.cc` and `.pb.h`
-files under `${CMAKE_CURRENT_BINARY_DIR}/wireflow/<target>`. Each output
+files under `${CMAKE_CURRENT_BINARY_DIR}/protolatch/<target>`. Each output
 preserves its schema's path relative to `PROTO_ROOT`. For example, with root
 `proto`, `proto/sensors/reading.proto` produces `sensors/reading.pb.cc` and
 `sensors/reading.pb.h` under that output directory.
 
 The target receives the generated sources, their include directory, and links
-to `WireFlow::WireFlow` and `protobuf::libprotobuf` privately. Use
+to `ProtoLatch::ProtoLatch` and `protobuf::libprotobuf` privately. Use
 `#include "sensors/reading.pb.h"` from code compiled in that target. The
 generation rule reruns when a listed schema, a supplied `DEPENDS` file, or
 the `protoc` executable changes.
@@ -58,15 +58,15 @@ imported files. Keep the generated paths unique across calls sharing an output
 directory. For example, generating `reading.proto` from two different roots
 into the same target and build directory would declare the same output paths.
 
-## `wireflow_add_codecs`
+## `protolatch_add_codecs`
 
 ```cmake
-wireflow_add_codecs(target SOURCES files...)
+protolatch_add_codecs(target SOURCES files...)
 ```
 
 The required `SOURCES` list contains the application's C++ implementations
 of its codec specializations. The helper adds those files as private target
-sources and links `WireFlow::WireFlow` privately. Declare each explicit
+sources and links `ProtoLatch::ProtoLatch` privately. Declare each explicit
 specialization in a header visible where the corresponding conversion is used.
 
 ## Example
@@ -79,12 +79,12 @@ application as follows.
 cmake_minimum_required(VERSION 3.16)
 project(ReadingApp LANGUAGES CXX)
 
-find_package(WireFlow CONFIG REQUIRED)
+find_package(ProtoLatch CONFIG REQUIRED)
 add_executable(reading_app src/main.cpp)
 
-wireflow_add_protobuf(reading_app
+protolatch_add_protobuf(reading_app
     PROTO_ROOT proto
     PROTOS proto/sensors/reading.proto proto/application_message.proto
 )
-wireflow_add_codecs(reading_app SOURCES src/reading_codec.cpp)
+protolatch_add_codecs(reading_app SOURCES src/reading_codec.cpp)
 ```

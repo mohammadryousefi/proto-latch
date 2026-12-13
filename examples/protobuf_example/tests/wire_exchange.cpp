@@ -44,7 +44,7 @@ void readReading(const char* path) {
 
 int main(int argc, char* argv[]) {
     if (argc != 3) {
-        std::cerr << "Usage: wireflow_example_wire_exchange <write|read> PATH\n";
+        std::cerr << "Usage: protolatch_example_wire_exchange <write|read> PATH\n";
         return EXIT_FAILURE;
     }
 

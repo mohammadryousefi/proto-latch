@@ -3,7 +3,7 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "wireflow-protobuf"
+name = "protolatch"
 version = "0.1.1"
 description = "Directional codecs for Protobuf in Python"
 readme = "README.md"
@@ -18,4 +18,4 @@ classifiers = [
 where = ["src"]
 
 [tool.setuptools.package-data]
-wireflow = ["py.typed"]
+protolatch = ["py.typed"]

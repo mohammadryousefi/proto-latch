@@ -4,7 +4,7 @@ from typing import List, Union
 from application_messages.example_project.application_message_pb2 import ApplicationMessage
 from example_project.diagnostics.health.status_pb2 import Status as WireStatus
 from example_project.telemetry.sensors.reading_pb2 import Reading as WireReading
-from wireflow import Codec
+from protolatch import Codec
 
 
 @dataclass(frozen=True)

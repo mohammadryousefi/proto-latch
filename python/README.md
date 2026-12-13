@@ -1,22 +1,22 @@
-# WireFlow for Python
+# ProtoLatch for Python
 
-WireFlow maps application objects to wire message objects and back. A `Codec`
+ProtoLatch maps application objects to wire message objects and back. A `Codec`
 holds the conversions for one application. Your application supplies its
 Protobuf schemas, serializes the generated messages, and handles delivery.
 
-WireFlow supports Python 3.7 and newer. The registry uses the standard library.
+ProtoLatch supports Python 3.7 and newer. The registry uses the standard library.
 Install Protobuf in applications that use generated Protobuf messages.
 
 ## Install
 
-Install the 0.1.1 `wireflow-protobuf` wheel from the directory where you saved
-it. The Python import is `wireflow`.
+Install the 0.1.1 `protolatch` wheel from the directory where you saved
+it. The Python import is `protolatch`.
 
 ```sh
-python -m pip install ./wireflow_protobuf-0.1.1-py3-none-any.whl
+python -m pip install ./protolatch-0.1.1-py3-none-any.whl
 ```
 
-From the WireFlow source checkout, use `python -m pip install ./python`.
+From the ProtoLatch source checkout, use `python -m pip install ./python`.
 
 ## Quickstart
 
@@ -26,7 +26,7 @@ fresh environment.
 ```python
 from dataclasses import dataclass
 
-from wireflow import Codec
+from protolatch import Codec
 
 
 @dataclass
@@ -62,4 +62,4 @@ classes, `register_pair` also accepts `envelope=ApplicationMessage` and
 `field="reading"` to bind both directions through a `oneof` field. Use
 `register_envelope` to attach an existing payload pair to another envelope.
 
-Run `python -m pydoc wireflow.Codec` to read the installed API reference.
+Run `python -m pydoc protolatch.Codec` to read the installed API reference.

@@ -1,4 +1,4 @@
-#include <wireflow/codec.hpp>
+#include <protolatch/codec.hpp>
 
 #include <gtest/gtest.h>
 
@@ -32,7 +32,7 @@ public:
 
 namespace {
 
-using wireflow::convert;
+using protolatch::convert;
 
 enum class InputKind { MutableLvalue, ConstLvalue, Rvalue };
 
