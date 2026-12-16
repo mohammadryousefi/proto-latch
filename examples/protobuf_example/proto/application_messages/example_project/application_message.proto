@@ -11,3 +11,13 @@ message ApplicationMessage {
     .example_project.diagnostics.health.wire.Status status = 2;
   }
 }
+
+// The channel is identified by the arm, even though both arms carry a Reading.
+message ReadingChannels {
+  oneof channel {
+    .example_project.telemetry.sensors.wire.Reading live = 1;
+    .example_project.telemetry.sensors.wire.Reading last = 2;
+  }
+
+  .example_project.telemetry.sensors.wire.Reading non_channel = 3;
+}

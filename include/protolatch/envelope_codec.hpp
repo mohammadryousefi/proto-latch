@@ -93,6 +93,32 @@ const Wire* generatedPayload(const google::protobuf::Message& payload) {
 #endif
 }
 
+template <typename Object, typename Envelope, typename Binding, typename Value>
+Envelope encodeEnvelope(Value&& value) {
+    using Wire = typename Binding::WireMessage;
+    const auto* field = envelopeField<Envelope, Binding>();
+    Envelope envelope;
+    auto* payload = envelope.GetReflection()->MutableMessage(&envelope, field);
+    payload->CopyFrom(convert<Object, Wire>(std::forward<Value>(value)));
+    return envelope;
+}
+
+template <typename Object, typename Binding, typename Envelope>
+Object decodeEnvelope(const Envelope& envelope) {
+    using Wire = typename Binding::WireMessage;
+    const auto* field = envelopeField<Envelope, Binding>();
+    const auto* reflection = envelope.GetReflection();
+    if (!reflection->HasField(envelope, field)) {
+        throw std::invalid_argument("Expected envelope payload " + field->full_name());
+    }
+    const auto& payload = reflection->GetMessage(envelope, field);
+    const auto* wire = generatedPayload<Wire>(payload);
+    if (wire == nullptr) {
+        throw std::invalid_argument("Unexpected wire message type for " + field->full_name());
+    }
+    return convert<Wire, Object>(*wire);
+}
+
 template <typename Input, typename Output>
 struct DefaultCodec<Input, Output,
     std::enable_if_t<hasEnvelopeBinding<EnvelopeBinding<Input, Output>> ||
@@ -106,30 +132,48 @@ struct DefaultCodec<Input, Output,
                       "Ambiguous envelope binding. Define an explicit Codec for this type pair.");
 
         if constexpr (hasEnvelopeBinding<ToEnvelope>) {
-            using Wire = typename ToEnvelope::WireMessage;
-            const auto* field = envelopeField<Output, ToEnvelope>();
-            Output envelope;
-            auto* payload = envelope.GetReflection()->MutableMessage(&envelope, field);
-            payload->CopyFrom(convert<Input, Wire>(std::forward<Value>(value)));
-            return envelope;
+            return encodeEnvelope<Input, Output, ToEnvelope>(std::forward<Value>(value));
         } else {
-            using Wire = typename FromEnvelope::WireMessage;
-            const auto* field = envelopeField<Input, FromEnvelope>();
-            const auto* reflection = value.GetReflection();
-            if (!reflection->HasField(value, field)) {
-                throw std::invalid_argument("Expected envelope payload " + field->full_name());
-            }
-            const auto& payload = reflection->GetMessage(value, field);
-            const auto* wire = generatedPayload<Wire>(payload);
-            if (wire == nullptr) {
-                throw std::invalid_argument("Unexpected wire message type for " + field->full_name());
-            }
-            return convert<Wire, Output>(*wire);
+            return decodeEnvelope<Output, FromEnvelope, Input>(value);
         }
     }
 };
 
 } // namespace detail
+
+/**
+ * @brief Convert an application object into an explicitly selected envelope field.
+ * @tparam Envelope Generated Protobuf message containing the oneof field.
+ * @tparam Wire Generated type of the message stored in the selected field.
+ * @tparam FieldNumber Protobuf field number, usually a generated field constant.
+ * @tparam Value Deduced application object or shared pointer type.
+ * @param value Application payload to convert using its codec for @c Wire.
+ * @return Envelope with the selected oneof field active.
+ * @throws std::invalid_argument If the field is invalid or the input pointer is null.
+ */
+template <typename Envelope, typename Wire, int FieldNumber, typename Value>
+Envelope to_envelope(Value&& value) {
+    using Object = std::decay_t<decltype(detail::inputValue(std::forward<Value>(value)))>;
+    using Binding = EnvelopeField<Wire, FieldNumber>;
+    return detail::encodeEnvelope<Object, Envelope, Binding>(std::forward<Value>(value));
+}
+
+/**
+ * @brief Convert an explicitly selected envelope field into an application object.
+ * @tparam Object Destination application type.
+ * @tparam Wire Generated type of the message stored in the selected field.
+ * @tparam FieldNumber Protobuf field number, usually a generated field constant.
+ * @tparam Value Deduced generated envelope or shared pointer type.
+ * @param envelope Envelope whose selected oneof field is converted by the payload codec.
+ * @return Application object corresponding to the payload.
+ * @throws std::invalid_argument If the field is invalid, inactive, or the input pointer is null.
+ */
+template <typename Object, typename Wire, int FieldNumber, typename Value>
+Object from_envelope(Value&& envelope) {
+    using Binding = EnvelopeField<Wire, FieldNumber>;
+    return detail::decodeEnvelope<Object, Binding>(detail::inputValue(std::forward<Value>(envelope)));
+}
+
 } // namespace protolatch
 
 #endif

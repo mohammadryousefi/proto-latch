@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+- Add `to_envelope` and `from_envelope` in C++ and Python to select a Protobuf `oneof` arm explicitly. Multiple arms can reuse the same application type, wire message type, and payload codecs.
+- Keep automatic envelope bindings for default arms. The `ReadingChannels` example verifies that `live` and `last` retain their channel on the wire and decode to the same `Reading` type.
+- Include the MIT license in the C++ archive and the Python distributions.
+
 ## 0.1.1
 
 - Support CMake 3.16 and newer for standalone, vendored, and installed C++ builds.

@@ -98,6 +98,30 @@ registrations validate every pair before adding entries to the registry. On
 conversion, an envelope with a different or unset `oneof` arm raises
 `ValueError` for the requested payload type.
 
+## Reuse a payload type across channels
+
+The bundled `ReadingChannels` message uses the same `WireReading` class in
+the `live` and `last` arms of its `channel` oneof. With the payload converters
+already registered, bind `live` for ordinary `convert` calls and select `last`
+by name when you need that channel.
+
+```python
+from application_messages.example_project.application_message_pb2 import ReadingChannels
+
+codec.register_envelope(Reading, WireReading, ReadingChannels, field="live")
+
+live = codec.convert(reading, ReadingChannels)
+last = codec.to_envelope(reading, ReadingChannels, field="last")
+
+live_reading = codec.convert(live, Reading)
+last_reading = codec.from_envelope(last, Reading, field="last")
+```
+
+For an incoming message, use `WhichOneof("channel")` to choose the decode call.
+Keep the arm name alongside the `Reading` if the caller needs to distinguish
+the channels. The explicit helpers use the registered payload converters and
+check that the requested field is active on decode.
+
 ## Serialize and receive in your application
 
 Use the generated Protobuf methods to turn an envelope into bytes and parse

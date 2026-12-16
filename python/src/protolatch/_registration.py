@@ -1,6 +1,6 @@
 """Build codec registrations and decorators for a registry."""
 
-from typing import Callable, Dict, Optional, Tuple, Type, TypeVar, cast
+from typing import Any, Callable, Dict, Optional, Tuple, Type, TypeVar, cast
 
 _Source = TypeVar("_Source")
 _Target = TypeVar("_Target")
@@ -59,9 +59,9 @@ def pair_installer(
     return install_pair
 
 
-def envelope_converters(
-    domain_type: type, wire_type: type, envelope_type: type, field: str, convert: _Convert
-) -> Converters:
+def envelope_field(
+    domain_type: type, envelope_type: type, field: str, wire_type: Optional[type] = None
+) -> Any:
     if envelope_type is domain_type or envelope_type is wire_type:
         raise ValueError("The envelope type must differ from the domain and wire types")
 
@@ -71,21 +71,43 @@ def envelope_converters(
     wire_field = fields.get(field)
     if wire_field is None or wire_field.containing_oneof is None:
         raise ValueError(f"{field_name} must be a field in a Protobuf oneof")
-    wire_descriptor = getattr(wire_type, "DESCRIPTOR", None)
-    if wire_descriptor is None or wire_field.message_type is not wire_descriptor:
-        raise ValueError(f"{field_name} must be a message field of type {wire_type.__name__}")
+    if wire_type is not None:
+        wire_descriptor = getattr(wire_type, "DESCRIPTOR", None)
+        if wire_descriptor is None or wire_field.message_type is not wire_descriptor:
+            raise ValueError(f"{field_name} must be a message field of type {wire_type.__name__}")
+    elif wire_field.message_type is None:
+        raise ValueError(f"{field_name} must be a message field")
+    elif wire_field.message_type is descriptor:
+        raise ValueError("The envelope type must differ from the domain and wire types")
+    return wire_field
 
-    oneof = wire_field.containing_oneof.name
+
+def set_envelope_payload(
+    envelope: object, field: str, value: object, convert: _Convert, wire_type: Optional[type] = None
+) -> None:
+    payload = getattr(envelope, field)
+    payload.CopyFrom(convert(value, type(payload) if wire_type is None else wire_type))
+
+
+def active_envelope_payload(envelope: object, oneof: str, field: str) -> object:
+    active_field = getattr(envelope, "WhichOneof")(oneof)
+    if active_field != field:
+        field_name = f"{type(envelope).__name__}.{field}"
+        raise ValueError(f"Expected {field_name}, got {active_field!r}")
+    return getattr(envelope, field)
+
+
+def envelope_converters(
+    domain_type: type, wire_type: type, envelope_type: type, field: str, convert: _Convert
+) -> Converters:
+    oneof = envelope_field(domain_type, envelope_type, field, wire_type).containing_oneof.name
 
     def to_envelope(value: object) -> object:
         envelope = envelope_type()
-        getattr(envelope, field).CopyFrom(convert(value, wire_type))
+        set_envelope_payload(envelope, field, value, convert, wire_type)
         return envelope
 
     def from_envelope(envelope: object) -> object:
-        active_field = getattr(envelope, "WhichOneof")(oneof)
-        if active_field != field:
-            raise ValueError(f"Expected {field_name}, got {active_field!r}")
-        return convert(getattr(envelope, field), domain_type)
+        return convert(active_envelope_payload(envelope, oneof, field), domain_type)
 
     return {(domain_type, envelope_type): to_envelope, (envelope_type, domain_type): from_envelope}

@@ -137,6 +137,32 @@ class Codec:
         )
         self._install_converters(converters)
 
+    def to_envelope(self, value: object, envelope_type: Type[_Target], *, field: str) -> _Target:
+        """Convert a value into a named message field in an envelope's oneof.
+
+        Use the converter registered for the value's class and the generated
+        field's message class. Return a new envelope with the selected field
+        active. An invalid field raises ValueError. A missing payload converter
+        raises TypeError.
+        """
+        _registration.envelope_field(type(value), envelope_type, field)
+        envelope = envelope_type()
+        _registration.set_envelope_payload(envelope, field, value, self.convert)
+        return envelope
+
+    def from_envelope(self, envelope: object, target_type: Type[_Target], *, field: str) -> _Target:
+        """Convert the selected oneof field into a value of target_type.
+
+        Use the converter registered for the field's message class and
+        target_type. An invalid, inactive, or unset field raises ValueError.
+        A missing payload converter raises TypeError.
+        """
+        wire_field = _registration.envelope_field(target_type, type(envelope), field)
+        payload = _registration.active_envelope_payload(
+            envelope, wire_field.containing_oneof.name, field
+        )
+        return self.convert(payload, target_type)
+
     def _install_converters(self, converters: _registration.Converters) -> None:
         for source_type, target_type in converters:
             if (source_type, target_type) in self._converters:

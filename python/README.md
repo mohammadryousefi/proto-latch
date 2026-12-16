@@ -9,11 +9,11 @@ Install Protobuf in applications that use generated Protobuf messages.
 
 ## Install
 
-Install the 0.1.1 `protolatch` wheel from the directory where you saved
+Install the 0.1.2 `protolatch` wheel from the directory where you saved
 it. The Python import is `protolatch`.
 
 ```sh
-python -m pip install ./protolatch-0.1.1-py3-none-any.whl
+python -m pip install ./protolatch-0.1.2-py3-none-any.whl
 ```
 
 From the ProtoLatch source checkout, use `python -m pip install ./python`.

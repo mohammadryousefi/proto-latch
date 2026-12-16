@@ -1,10 +1,13 @@
 from dataclasses import dataclass
 import unittest
 
-from application_messages.example_project.application_message_pb2 import ApplicationMessage
+from application_messages.example_project.application_message_pb2 import (
+    ApplicationMessage,
+    ReadingChannels,
+)
 from example_project.diagnostics.health.status_pb2 import Status as WireStatus
 from example_project.telemetry.sensors.reading_pb2 import Reading as WireReading
-from google.protobuf import descriptor_pb2, descriptor_pool, message, reflection
+from google.protobuf import descriptor_pb2, descriptor_pool, message, reflection, struct_pb2
 from protolatch import Codec
 
 
@@ -142,3 +145,49 @@ class PairedEnvelopeCodecTests(unittest.TestCase):
             codec.convert(Reading(17), WireReading)
         with self.assertRaises(TypeError):
             codec.convert(WireReading(value=18), Reading)
+
+
+class ExplicitEnvelopeCodecTests(unittest.TestCase):
+    def setUp(self):
+        self.codec = Codec()
+        self.codec.register_pair(
+            Reading, WireReading, encode_reading, decode_reading, ReadingChannels, "live"
+        )
+
+    def test_same_reading_type_round_trips_on_both_channels(self):
+        reading = Reading(17)
+        last = self.codec.to_envelope(reading, ReadingChannels, field="last")
+        live = self.codec.convert(reading, ReadingChannels)
+
+        live = ReadingChannels.FromString(live.SerializeToString())
+        last = ReadingChannels.FromString(last.SerializeToString())
+        self.assertEqual(live.WhichOneof("channel"), "live")
+        self.assertEqual(last.WhichOneof("channel"), "last")
+        self.assertEqual(live.live.value, 18)
+        self.assertEqual(last.last.value, 18)
+        self.assertEqual(self.codec.convert(live, Reading), reading)
+        self.assertEqual(self.codec.from_envelope(last, Reading, field="last"), reading)
+
+    def test_rejects_wrong_or_unset_channel(self):
+        reading = Reading(17)
+        live = self.codec.convert(reading, ReadingChannels)
+        last = self.codec.to_envelope(reading, ReadingChannels, field="last")
+
+        with self.assertRaises(ValueError):
+            self.codec.convert(last, Reading)
+        for envelope in (live, ReadingChannels()):
+            with self.subTest(channel=envelope.WhichOneof("channel")):
+                with self.assertRaises(ValueError):
+                    self.codec.from_envelope(envelope, Reading, field="last")
+
+    def test_rejects_invalid_envelope_fields(self):
+        for envelope_type, field in (
+            (ReadingChannels, "missing"),
+            (ReadingChannels, "non_channel"),
+            (struct_pb2.Value, "string_value"),
+        ):
+            with self.subTest(field=field):
+                with self.assertRaises(ValueError):
+                    self.codec.to_envelope(Reading(17), envelope_type, field=field)
+                with self.assertRaises(ValueError):
+                    self.codec.from_envelope(envelope_type(), Reading, field=field)

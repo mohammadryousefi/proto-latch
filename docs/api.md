@@ -14,7 +14,8 @@ doxygen docs/Doxyfile
 ```
 
 Open `build-docs/cpp/html/index.html` for `Codec`, `protolatch::convert`,
-`EnvelopeBinding`, `EnvelopeField`, and the CMake helper reference.
+`EnvelopeBinding`, `EnvelopeField`, `protolatch::to_envelope`,
+`protolatch::from_envelope`, and the CMake helper reference.
 
 ## Python with pydoc
 

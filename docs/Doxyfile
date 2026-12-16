@@ -1,5 +1,5 @@
 PROJECT_NAME           = ProtoLatch
-PROJECT_NUMBER         = 0.1.1
+PROJECT_NUMBER         = 0.1.2
 OUTPUT_DIRECTORY       = build-docs/cpp
 INPUT                  = include/protolatch docs/cmake-api.md
 FILE_PATTERNS          = *.hpp *.md

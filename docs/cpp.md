@@ -154,6 +154,33 @@ binding, or an incoming envelope with the expected arm unset, raises
 application can inspect `payload_case()` and select the destination type before
 calling `convert`.
 
+## Reuse a payload type across channels
+
+The bundled `ReadingChannels` message has a `channel` oneof with `live` and
+`last` fields of the same `WireReading` type. The field in use identifies the
+channel. Give `Reading` an automatic binding for `live` and pass the generated
+field number explicitly for `last`. Both paths reuse the same payload codecs.
+
+```cpp
+using ReadingChannels = application_messages::example_project::ReadingChannels;
+
+template <>
+struct protolatch::EnvelopeBinding<Reading, ReadingChannels>
+    : protolatch::EnvelopeField<WireReading, ReadingChannels::kLiveFieldNumber> {};
+
+auto live = protolatch::convert<Reading, ReadingChannels>(reading);
+auto last = protolatch::to_envelope<
+    ReadingChannels, WireReading, ReadingChannels::kLastFieldNumber>(reading);
+
+auto live_reading = protolatch::convert<ReadingChannels, Reading>(live);
+auto last_reading = protolatch::from_envelope<
+    Reading, WireReading, ReadingChannels::kLastFieldNumber>(last);
+```
+
+If your receiver accepts both channels, inspect `channel_case()` before
+decoding and keep that value if the caller needs to know the channel.
+Both decoding paths check that the selected arm is active.
+
 ## Run the bundled demo
 
 From the ProtoLatch repository root, configure the example and build it with a

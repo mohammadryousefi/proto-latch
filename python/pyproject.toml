@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "protolatch"
-version = "0.1.1"
+version = "0.1.2"
 description = "Directional codecs for Protobuf in Python"
 readme = "README.md"
 requires-python = ">=3.7"
