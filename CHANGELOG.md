@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.3
+
+### Added
+- Multi-language Protobuf generation for C++ and Python through `protolatch_add_protobuf()`.
+- Language selection using `LANGUAGES CXX PYTHON`, defaulting to `CXX`.
+- Generated artifact versioning using `VERSION`, defaulting to `0.0.0`.
+- Optional Python wheel packaging using `PYTHON_WHEEL`, with automatically generated package metadata.
+- Independent build targets for Python message generation and wheel packaging.
+- Optional Python-specific Protobuf compiler selection.
+- Incremental Python message generation.
+
+### Compatibility
+- Preserved backward compatibility with existing C++-only build configurations.
+- Generated artifacts are versioned independently of ProtoLatch.
+- No changes to the C++ or Python codec and envelope binding APIs.
+
 ## 0.1.2
 
 - Add `to_envelope` and `from_envelope` in C++ and Python to select a Protobuf `oneof` arm explicitly. Multiple arms can reuse the same application type, wire message type, and payload codecs.
